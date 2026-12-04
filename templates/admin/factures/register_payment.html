@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+{% block content %}
+<div class="card" style="max-width: 640px;">
+  <div class="card-body">
+    <table class="table table-sm" style="margin-bottom: 1.5rem;">
+      <tr><th>Facture</th><td>{{ invoice.number }}</td></tr>
+      <tr><th>Client</th><td>{{ invoice.client.full_name|default:"—" }} {% if invoice.client.email %}&lt;{{ invoice.client.email }}&gt;{% endif %}</td></tr>
+      <tr><th>Total TTC</th><td>{{ invoice.total_ttc|floatformat:2 }} €</td></tr>
+      <tr><th>Déjà réglé</th><td>{{ invoice.amount_paid|floatformat:2 }} €</td></tr>
+      <tr><th>Reste à payer</th><td><strong>{{ invoice.remaining_due|floatformat:2 }} €</strong></td></tr>
+    </table>
+    <form method="post">{% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <div class="form-group">
+          {% if field.field.widget.input_type == "checkbox" %}
+            {{ field }} <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <input type="hidden" name="action" value="register_payment">
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ invoice.pk }}">
+      <button type="submit" name="apply" class="btn btn-primary">Enregistrer le paiement</button>
+      <a href="{% url opts|admin_urlname:'changelist' %}" class="btn btn-secondary">Annuler</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

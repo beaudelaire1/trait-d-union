@@ -1,9 +1,8 @@
 /* ==============================================================================
-/*
- * Accessibilité motrice :
- * Ne pas masquer le curseur natif OS pour les utilisateurs ayant un handicap moteur.
- * Si custom-cursor est utilisé, prévoir une option pour désactiver ou revenir au curseur natif.
- */
+   Accessibilité motrice :
+   Ne pas masquer le curseur natif OS pour les utilisateurs ayant un handicap moteur.
+   Si custom-cursor est utilisé, prévoir une option pour désactiver ou revenir au curseur natif.
+
    COMPONENTS.CSS — Trait d'Union Studio
    ==============================================================================
    Extracted from base.html inline <style> block for:

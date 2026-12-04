@@ -98,3 +98,28 @@ class ChroniquesSitemap(Sitemap):
 
     def lastmod(self, obj):
         return obj.updated_at
+
+
+class SimulateurSitemap(Sitemap):
+    """Outils du simulateur : pages d'entrée SEO à part entière.
+
+    Liste dérivée des routes de l'app (hors endpoints techniques), pour qu'un
+    nouvel outil soit indexé sans retoucher ce fichier.
+    """
+
+    changefreq = 'monthly'
+    priority = 0.7
+    _EXCLUDED = {'hub', 'report_submit', 'conformite-facture-check'}
+
+    def items(self):
+        from apps.simulateur.urls import urlpatterns
+        return [
+            f"simulateur:{p.name}" for p in urlpatterns
+            if p.name and p.name not in self._EXCLUDED
+        ]
+
+    def location(self, item):
+        return reverse(item)
+
+    def lastmod(self, item):
+        return _SITE_LAST_MODIFIED

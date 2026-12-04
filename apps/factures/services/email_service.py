@@ -36,12 +36,20 @@ class PremiumEmailService:
         client_name = ""
         client_email = None
         
-        if hasattr(invoice, 'quote') and invoice.quote:
+        # Client de la facture d'abord ; le devis n'est qu'un repli. Sans ce
+        # repli inversé, une facture créée sans devis partait chez l'admin.
+        client = getattr(invoice, 'client', None)
+        if client is None and getattr(invoice, 'quote', None):
             client = getattr(invoice.quote, 'client', None)
-            if client:
-                client_name = getattr(client, 'full_name', '') or getattr(client, 'nom', '')
-                client_email = getattr(client, 'email', None)
-        
+        if client:
+            client_name = getattr(client, 'full_name', '') or getattr(client, 'nom', '')
+            client_email = getattr(client, 'email', None)
+        if not client_email:
+            logger.warning(
+                "Facture %s : aucun email client — envoi à l'admin uniquement.",
+                invoice.number,
+            )
+
         admin_email = getattr(settings, "ADMIN_EMAIL", None) or "contact@traitdunion.studio"
         
         # Destinataire principal (client si disponible, sinon admin)
@@ -63,7 +71,14 @@ class PremiumEmailService:
                 view_url = f"{site_url}{reverse('factures:public_pdf', kwargs={'token': invoice.public_token})}"
             except Exception:
                 pass
-        
+            # Lien de paiement en ligne tant qu'il reste un solde.
+            remaining = getattr(invoice, 'remaining_due', None)
+            if payment_url is None and remaining and remaining > 0:
+                try:
+                    payment_url = f"{site_url}{reverse('factures:pay', kwargs={'token': invoice.public_token})}"
+                except Exception:
+                    pass
+
         # Générer le HTML via le template premium TUS
         html_body = render_to_string(
             'emails/modele_invoice.html',
@@ -77,10 +92,18 @@ class PremiumEmailService:
         )
         
         # Corps texte fallback
+        paid_line = ""
+        if (invoice.amount_paid or 0) > 0:
+            paid_line = (
+                f"Déjà réglé : {invoice.amount_paid} €. "
+                f"Reste à payer : {invoice.remaining_due} €.\n"
+            )
         text_body = (
             f"Bonjour{' ' + client_name if client_name else ''},\n\n"
             f"Veuillez trouver ci-jointe votre facture {invoice.number}.\n"
-            f"Montant TTC: {invoice.total_ttc} €.\n\n"
+            f"Montant TTC: {invoice.total_ttc} €.\n"
+            f"{paid_line}"
+            f"{'Payer en ligne : ' + payment_url + chr(10) if payment_url else ''}\n"
             f"Merci pour votre confiance,\n"
             f"{company_name}"
         )

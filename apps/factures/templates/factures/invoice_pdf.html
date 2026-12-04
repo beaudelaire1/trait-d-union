@@ -744,6 +744,16 @@
                     <span class="label">Total TTC</span>
                     <span class="value">{{ invoice.total_ttc|floatformat:2 }} €</span>
                 </div>
+                {% if invoice.amount_paid > 0 %}
+                <div class="totals-row">
+                    <span class="label">Déjà réglé{% if invoice.paid_at %} (au {{ invoice.paid_at|date:"d/m/Y" }}){% endif %}</span>
+                    <span class="value">− {{ invoice.amount_paid|floatformat:2 }} €</span>
+                </div>
+                <div class="totals-row grand-total">
+                    <span class="label">{% if invoice.remaining_due > 0 %}Reste à payer{% else %}Soldée{% endif %}</span>
+                    <span class="value">{{ invoice.remaining_due|floatformat:2 }} €</span>
+                </div>
+                {% endif %}
                 <div class="totals-row amount-words">
                     <span class="label">Arrêté à la somme de :</span>
                     <span class="value">{{ total_lettres }}</span>

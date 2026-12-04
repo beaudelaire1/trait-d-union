@@ -162,6 +162,16 @@
                                                     </span>
                                                 </td>
                                             </tr>
+                                            {% if invoice.amount_paid > 0 %}
+                                            <tr>
+                                                <td style="padding: 12px 0 4px 0; color: rgba(246, 247, 251, 0.7); font-size: 14px;">Déjà réglé</td>
+                                                <td style="padding: 12px 0 4px 0; text-align: right; color: #22c55e; font-size: 14px; font-weight: 600;">− {{ invoice.amount_paid|floatformat:2 }} €</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding: 4px 0 8px 0; color: #F6F7FB; font-size: 16px; font-weight: 700;">Reste à payer</td>
+                                                <td style="padding: 4px 0 8px 0; text-align: right; color: #F6F7FB; font-size: 18px; font-weight: 700;">{{ invoice.remaining_due|floatformat:2 }} €</td>
+                                            </tr>
+                                            {% endif %}
                                         </table>
                                     </td>
                                 </tr>

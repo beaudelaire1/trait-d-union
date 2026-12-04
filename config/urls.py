@@ -15,7 +15,7 @@ from django.views.generic import TemplateView
 from django_otp.admin import OTPAdminSite
 
 from apps.pages.healthz import healthz
-from config.sitemaps import StaticViewSitemap, PortfolioSitemap, ChroniquesSitemap
+from config.sitemaps import StaticViewSitemap, PortfolioSitemap, ChroniquesSitemap, SimulateurSitemap
 from core.views_session import session_ping
 from core.views_totp import totp_qr_code, totp_verify_setup
 from core.forms import TUSOTPAdminAuthenticationForm
@@ -60,6 +60,7 @@ sitemaps = {
     'static': StaticViewSitemap,
     'portfolio': PortfolioSitemap,
     'chroniques': ChroniquesSitemap,
+    'simulateur': SimulateurSitemap,
 }
 
 

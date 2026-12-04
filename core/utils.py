@@ -1,7 +1,52 @@
 """Utilitaires partagés pour le projet Trait d'Union Studio."""
 from __future__ import annotations
 
+import re
 from decimal import Decimal, ROUND_HALF_UP
+
+# Signatures binaires attendues par extension (🛡️ anti-usurpation de type).
+_FILE_MAGIC = {
+    '.pdf': (b'%PDF',),
+    '.png': (b'\x89PNG\r\n\x1a\n',),
+    '.jpg': (b'\xff\xd8\xff',),
+    '.jpeg': (b'\xff\xd8\xff',),
+    '.gif': (b'GIF87a', b'GIF89a'),
+    '.webp': (b'RIFF',),
+    '.zip': (b'PK\x03\x04', b'PK\x05\x06'),
+    '.docx': (b'PK\x03\x04',),
+    '.xlsx': (b'PK\x03\x04',),
+    '.doc': (b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1',),
+    '.xls': (b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1',),
+}
+_SVG_DANGER = re.compile(rb'<script|javascript:|\son[a-z]+\s*=|<foreignobject', re.IGNORECASE)
+
+
+def validate_file_magic(uploaded_file, ext: str) -> bool:
+    """Vérifie que le contenu d'un fichier téléversé correspond à son extension.
+
+    Les SVG sont du texte : on exige une balise <svg> et on refuse tout
+    script ou gestionnaire d'événement (XSS stocké à l'ouverture du fichier).
+    Une extension inconnue est refusée. Le curseur du fichier est rembobiné.
+    """
+    ext = (ext or '').lower()
+    try:
+        uploaded_file.seek(0)
+        head = uploaded_file.read(2048 if ext != '.svg' else 512 * 1024)
+    finally:
+        try:
+            uploaded_file.seek(0)
+        except Exception:
+            pass
+    if not head:
+        return False
+    if ext == '.svg':
+        return b'<svg' in head.lower() and not _SVG_DANGER.search(head)
+    signatures = _FILE_MAGIC.get(ext)
+    if not signatures:
+        return False
+    if ext == '.webp':
+        return head.startswith(b'RIFF') and head[8:12] == b'WEBP'
+    return any(head.startswith(sig) for sig in signatures)
 
 
 def raw_media_storage():

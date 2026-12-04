@@ -292,12 +292,20 @@ class StripePaymentService:
             amount_paid_cents = session.get('amount_total', 0)
             amount_paid = Decimal(str(amount_paid_cents)) / 100 if amount_paid_cents else invoice.total_ttc
 
-            if is_partial:
-                invoice.status = Invoice.InvoiceStatus.PARTIAL
-                invoice.amount_paid = (invoice.amount_paid or Decimal('0')) + amount_paid
-            else:
-                invoice.status = Invoice.InvoiceStatus.PAID
-                invoice.amount_paid = invoice.total_ttc
+            # Le statut découle du cumul encaissé : régler le solde d'une
+            # facture partielle (session marquée is_partial) doit la passer
+            # en « Payée », pas la laisser « Partiellement payée ».
+            new_total_paid = min(
+                (invoice.amount_paid or Decimal('0')) + amount_paid,
+                invoice.total_ttc,
+            )
+            invoice.amount_paid = new_total_paid
+            invoice.status = (
+                Invoice.InvoiceStatus.PAID
+                if new_total_paid >= invoice.total_ttc
+                else Invoice.InvoiceStatus.PARTIAL
+            )
+            is_partial = invoice.status == Invoice.InvoiceStatus.PARTIAL
 
             invoice.paid_at = timezone.now()
             # paid_by is a ForeignKey(User) — set None for Stripe automatic payments

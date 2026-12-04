@@ -6,7 +6,11 @@ directement depuis la liste dans l'admin et de visualiser les attributs
 principaux (numéro, devis associé, montant, date).
 """
 
+import logging
+from decimal import Decimal
+
 from django.contrib import admin, messages
+from django.template.response import TemplateResponse
 from django.utils.html import format_html
 from django import forms
 from django.urls import reverse
@@ -14,6 +18,43 @@ from django.urls import reverse
 from .models import Invoice, InvoiceItem
 from .services import PremiumEmailService
 from apps.clients.models import ClientDocument, ClientNotification
+
+logger = logging.getLogger(__name__)
+
+
+class RegisterPaymentForm(forms.Form):
+    """Formulaire intermédiaire de l'action « Enregistrer un paiement »."""
+
+    METHODS = [
+        ("virement", "Virement"),
+        ("cheque", "Chèque"),
+        ("especes", "Espèces"),
+        ("carte", "Carte bancaire"),
+        ("autre", "Autre"),
+    ]
+
+    amount = forms.DecimalField(
+        label="Montant encaissé (€)", max_digits=10, decimal_places=2,
+        min_value=Decimal("0.01"),
+    )
+    method = forms.ChoiceField(label="Mode de paiement", choices=METHODS)
+    comment = forms.CharField(label="Commentaire", required=False, max_length=255)
+    resend = forms.BooleanField(
+        label="Renvoyer la facture à jour au client (avec le reste à payer)",
+        required=False, initial=True,
+    )
+
+    def __init__(self, *args, invoice: Invoice, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.invoice = invoice
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount > self.invoice.remaining_due:
+            raise forms.ValidationError(
+                f"Le montant dépasse le reste à payer ({self.invoice.remaining_due} €)."
+            )
+        return amount
 
 
 class InvoiceAdminForm(forms.ModelForm):
@@ -66,17 +107,30 @@ class InvoiceAdmin(admin.ModelAdmin):
         ("Notes & PDF", {
             "fields": ("notes", "payment_terms", "pdf"),
         }),
-        ("Paiement & dunning", {
+        ("Paiement", {
+            "fields": (
+                ("amount_paid", "reste_a_payer", "paid_at"),
+                ("paid_by", "payment_proof"),
+            ),
+            "description": (
+                "Pour un encaissement, préférez l'action « 💶 Enregistrer un paiement » "
+                "(liste des factures) : statut, historique et renvoi au client sont gérés. "
+                "Modifier le montant ici met aussi le statut à jour."
+            ),
+        }),
+        ("Historique Stripe & relances", {
             "fields": (
                 "stripe_checkout_session_id",
-                ("amount_paid", "paid_at"),
-                ("paid_by", "payment_proof"),
                 "payment_audit_trail",
                 ("last_reminder_level", "last_reminder_date", "reminder_count", "dunning_completed"),
             ),
             "classes": ("collapse",),
         }),
     )
+
+    @admin.display(description="Reste à payer")
+    def reste_a_payer(self, obj):
+        return f"{obj.remaining_due} €" if obj.pk else "—"
 
     @admin.display(description="Client", ordering="client__full_name")
     def client_name(self, obj):
@@ -85,8 +139,9 @@ class InvoiceAdmin(admin.ModelAdmin):
         if obj.quote and obj.quote.client:
             return obj.quote.client.full_name
         return "—"
-    readonly_fields = ("total_ht", "tva", "total_ttc", "issue_date", "created_at")
+    readonly_fields = ("total_ht", "tva", "total_ttc", "issue_date", "created_at", "reste_a_payer")
     actions = [
+        "register_payment",
         "generate_pdfs",
         "generate_facturx_pdfs",
         "send_invoices",
@@ -186,37 +241,113 @@ class InvoiceAdmin(admin.ModelAdmin):
         return "–"
     pdf_link.short_description = "PDF"
 
-    def send_invoices(self, request, queryset):
-        """Action admin pour envoyer les factures sélectionnées par e‑mail."""
-        count = 0
-        email_service = PremiumEmailService()
-        for invoice in queryset:
-            # Recalculer les totaux et générer un PDF à jour
+    def _send_one(self, request, invoice, email_service) -> bool:
+        """Régénère le PDF, envoie la facture et la passe en « Envoyée ».
+
+        Retourne False (avec un message explicite) si l'envoi échoue : avant,
+        l'échec était avalé et compté comme un succès.
+        """
+        try:
             invoice.compute_totals()
             invoice.generate_pdf(attach=True)
-            try:
-                email_service.send_invoice_notification(invoice)
-                count += 1
-            except Exception:
-                # En cas d'erreur d'envoi, on passe à la facture suivante
-                continue
-        self.message_user(request, f"{count} facture(s) envoyée(s) par e‑mail.")
+            sent = email_service.send_invoice_notification(invoice)
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Envoi facture %s échoué", invoice.number)
+            sent, reason = False, str(exc)
+        else:
+            reason = "le service d'email a refusé l'envoi (voir les logs)"
+        if not sent:
+            self.message_user(
+                request, f"Facture {invoice.number} : envoi échoué — {reason}.",
+                level=messages.ERROR,
+            )
+            return False
+        if invoice.status == Invoice.InvoiceStatus.DRAFT:
+            # Indispensable : la page de paiement en ligne refuse les brouillons.
+            invoice.status = Invoice.InvoiceStatus.SENT
+            invoice.save(update_fields=["status"])
+        return True
+
+    def send_invoices(self, request, queryset):
+        """Action admin pour envoyer les factures sélectionnées par e‑mail."""
+        email_service = PremiumEmailService()
+        count = sum(self._send_one(request, invoice, email_service) for invoice in queryset)
+        if count:
+            self.message_user(request, f"{count} facture(s) envoyée(s) par e‑mail.", level=messages.SUCCESS)
     send_invoices.short_description = "Envoyer les factures sélectionnées par e‑mail"
 
     @admin.action(description="📧 Envoyer les factures et publier sur portail")
     def send_invoices_and_publish(self, request, queryset):
-        published = 0
+        published = sent = 0
         email_service = PremiumEmailService()
         for invoice in queryset:
-            invoice.compute_totals()
-            invoice.generate_pdf(attach=True)
-            try:
-                email_service.send_invoice_notification(invoice)
-                if publish_invoice_to_portal(invoice, request):
-                    published += 1
-            except Exception:
+            if not self._send_one(request, invoice, email_service):
                 continue
-        self.message_user(request, f"Factures envoyées. {published} publié(s) sur le portail.", level=messages.SUCCESS)
+            sent += 1
+            if publish_invoice_to_portal(invoice, request):
+                published += 1
+        if sent:
+            self.message_user(
+                request,
+                f"{sent} facture(s) envoyée(s). {published} publiée(s) sur le portail.",
+                level=messages.SUCCESS,
+            )
+
+    @admin.action(description="💶 Enregistrer un paiement (partiel ou total)")
+    def register_payment(self, request, queryset):
+        """Saisie d'un encaissement, puis renvoi optionnel de la facture à jour."""
+        if queryset.count() != 1:
+            self.message_user(
+                request, "Sélectionnez une seule facture pour enregistrer un paiement.",
+                level=messages.WARNING,
+            )
+            return None
+        invoice = queryset.first()
+        if "apply" in request.POST:
+            form = RegisterPaymentForm(request.POST, invoice=invoice)
+            if form.is_valid():
+                data = form.cleaned_data
+                invoice.register_payment(
+                    data["amount"], user=request.user, method=data["method"],
+                    comment=data["comment"],
+                )
+                self.message_user(
+                    request,
+                    f"Paiement de {data['amount']} € enregistré sur {invoice.number} — "
+                    f"statut « {invoice.get_status_display()} », reste {invoice.remaining_due} €.",
+                    level=messages.SUCCESS,
+                )
+                if data["resend"]:
+                    self._send_one(request, invoice, PremiumEmailService())
+                    if invoice.client and invoice.client.has_portal_access:
+                        publish_invoice_to_portal(invoice, request)
+                return None
+        else:
+            form = RegisterPaymentForm(invoice=invoice, initial={"amount": invoice.remaining_due})
+        context = {
+            **self.admin_site.each_context(request),
+            "title": f"Enregistrer un paiement — {invoice.number}",
+            "invoice": invoice,
+            "form": form,
+            "opts": self.model._meta,
+            "action_checkbox_name": admin.helpers.ACTION_CHECKBOX_NAME,
+        }
+        return TemplateResponse(request, "admin/factures/register_payment.html", context)
+
+    def save_model(self, request, obj, form, change):
+        # Saisie manuelle du montant encaissé : statut aligné automatiquement,
+        # sauf si l'utilisateur a lui-même changé le statut.
+        if "amount_paid" in form.changed_data and "status" not in form.changed_data:
+            new_status = obj.status_for_amount_paid()
+            if new_status and new_status != obj.status:
+                obj.status = new_status
+                self.message_user(
+                    request,
+                    f"Statut mis à jour : « {obj.get_status_display()} » "
+                    f"(reste à payer {obj.remaining_due} €).",
+                    level=messages.INFO,
+                )
+        super().save_model(request, obj, form, change)
 
 
 def publish_invoice_to_portal(invoice: Invoice, request=None) -> bool:

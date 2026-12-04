@@ -648,11 +648,10 @@ def invoice_pdf_download(request, pk):
             filename=f"facture_{invoice.number}.pdf"
         )
     
-    # Generate PDF if not exists
-    from apps.factures.services.pdf_generator import InvoicePdfService
-    
+    # Generate PDF if not exists (même générateur que l'email et l'admin ;
+    # l'ancien InvoicePdfService n'existait plus → erreur 500 côté client).
     try:
-        pdf_bytes = InvoicePdfService.generate_invoice_pdf(invoice, attach=True)
+        pdf_bytes = invoice.generate_pdf(attach=True)
         return FileResponse(
             iter([pdf_bytes]),
             as_attachment=True,

@@ -223,7 +223,7 @@ class EmailServiceTest(TestCase):
         )
         EmailService.send_admin_notification(lead)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("Nouveau lead", mail.outbox[0].subject)
+        self.assertIn("Nouveau contact", mail.outbox[0].subject)
 
 
 class ContactSuccessViewTest(TestCase):

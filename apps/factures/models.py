@@ -268,6 +268,70 @@ class Invoice(models.Model):
     def items(self) -> List["InvoiceItem"]:
         return list(self.invoice_items.all())
 
+    @property
+    def remaining_due(self) -> Decimal:
+        """Reste à payer TTC (jamais négatif)."""
+        remaining = (self.total_ttc or Decimal("0")) - (self.amount_paid or Decimal("0"))
+        return max(remaining, Decimal("0.00"))
+
+    def status_for_amount_paid(self) -> str | None:
+        """Statut cohérent avec le montant encaissé, ou None s'il n'y a rien à changer.
+
+        Seuls les statuts « de paiement » sont recalculés : brouillons, avoirs,
+        refacturations et démos ne sont jamais modifiés automatiquement.
+        """
+        never_auto = {
+            self.InvoiceStatus.AVOIR, self.InvoiceStatus.DEMO,
+            self.InvoiceStatus.REFACTURATION,
+        }
+        if self.status in never_auto or self.is_credit_note:
+            return None
+        paid = self.amount_paid or Decimal("0")
+        if self.status == self.InvoiceStatus.DRAFT and paid <= 0:
+            return None
+        if self.total_ttc and paid >= self.total_ttc:
+            return self.InvoiceStatus.PAID
+        if paid > 0:
+            return self.InvoiceStatus.PARTIAL
+        if self.status in (self.InvoiceStatus.PARTIAL, self.InvoiceStatus.PAID):
+            return self.InvoiceStatus.SENT
+        return None
+
+    def register_payment(self, amount: Decimal, *, user=None, method: str = "",
+                         comment: str = "", paid_at=None) -> None:
+        """Enregistre un encaissement (partiel ou total) et met le statut à jour.
+
+        Le statut découle du cumul encaissé : un règlement du solde passe la
+        facture en « Payée », quel que soit le canal (admin, Stripe…).
+        """
+        from django.utils import timezone
+
+        amount = Decimal(str(amount)).quantize(Decimal("0.01"))
+        if amount <= 0:
+            raise ValueError("Le montant du paiement doit être positif.")
+        if amount > self.remaining_due:
+            raise ValueError(
+                f"Le paiement ({amount} €) dépasse le reste à payer ({self.remaining_due} €)."
+            )
+        paid_at = paid_at or timezone.now()
+        self.amount_paid = (self.amount_paid or Decimal("0")) + amount
+        self.status = self.status_for_amount_paid() or self.status
+        self.paid_at = paid_at
+        if user is not None:
+            self.paid_by = user
+        trail = self.payment_audit_trail or {}
+        trail[f"payment_{paid_at.isoformat()}"] = {
+            "amount": str(amount),
+            "method": method,
+            "comment": comment,
+            "by": getattr(user, "username", None),
+            "amount_paid_after": str(self.amount_paid),
+        }
+        self.payment_audit_trail = trail
+        self.save(update_fields=[
+            "status", "amount_paid", "paid_at", "paid_by", "payment_audit_trail",
+        ])
+
     def save(self, *args, **kwargs) -> None:
         """
         Assignation automatique du numéro de facture, du jeton public,
