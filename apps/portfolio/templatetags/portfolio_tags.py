@@ -11,6 +11,21 @@ from django.utils.safestring import mark_safe
 
 register = template.Library()
 
+_NBSP_ENTITY_RE = re.compile(r"&(?:nbsp|#0*160|#x0*a0);", re.IGNORECASE)
+
+
+def _normalize_breakable_spaces(value: str) -> str:
+    """Turn editor-inserted non-breaking spaces into regular spaces.
+
+    TinyMCE can persist pasted paragraphs with ``&nbsp;`` between every word.
+    Once rendered inside the portfolio's clipped layout, the whole paragraph
+    becomes effectively unbreakable and disappears beyond the viewport.
+    Named, decimal, hexadecimal and literal NBSP variants are all handled
+    without decoding unrelated entities before sanitization.
+    """
+    return _NBSP_ENTITY_RE.sub(" ", value).replace("\u00a0", " ")
+
+
 # Tags HTML autorisés en sortie (whitelist stricte)
 ALLOWED_TAGS = {
     "p", "br",
@@ -31,18 +46,6 @@ _BLOC_RE = re.compile(
     r"<\s*(?:p|div|ul|ol|li|h[1-6]|blockquote|pre|table|br|hr)\b",
     re.IGNORECASE,
 )
-
-_NBSP_ENTITY_RE = re.compile(r"&(?:nbsp|#0*160|#x0*a0);", re.IGNORECASE)
-
-
-def _normalize_breakable_spaces(value: str) -> str:
-    """Restore word wrapping in copy pasted with NBSP between every word.
-
-    Replace only non-breaking spaces, without decoding escaped HTML before
-    sanitization or altering the saved editorial content.
-    """
-    return _NBSP_ENTITY_RE.sub(" ", value).replace("\u00a0", " ")
-
 
 @register.filter(name="safe_html")
 def safe_html_filter(value: str) -> str:
@@ -79,7 +82,7 @@ def plain_text_filter(value: str) -> str:
     if not value:
         return ""
     # 1. Strip all tags (nh3 with empty tag set)
-    stripped = nh3.clean(value, tags=set())
+    stripped = nh3.clean(_normalize_breakable_spaces(value), tags=set())
     # 2. Decode HTML entities (&eacute; → é, &amp; → &, etc.)
     return html_module.unescape(stripped).replace("\u00a0", " ")
 

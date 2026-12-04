@@ -16,9 +16,9 @@
   }
   @page {
     size: A4;
-    margin: 16mm 14mm 20mm 14mm;
+    margin: 11mm 11mm 15mm 11mm;
     @bottom-center {
-      content: "{{ branding.name|default:'Trait d\'Union Studio' }}  ·  Rapport confidentiel  ·  page " counter(page) " / " counter(pages);
+      content: "Trait d’Union Studio  ·  Rapport confidentiel  ·  page " counter(page) " / " counter(pages);
       font-family: 'Inter', Arial, sans-serif;
       font-size: 7.5pt;
       color: #9ca3af;
@@ -28,8 +28,8 @@
   body {
     font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     color: #1f2937;
-    font-size: 10.5pt;
-    line-height: 1.6;
+    font-size: 9.4pt;
+    line-height: 1.45;
     margin: 0;
   }
   h1, h2, h3, h4 {
@@ -41,14 +41,15 @@
   .cover {
     position: relative;
     overflow: hidden;
-    min-height: 244mm;
-    padding: 16mm 12mm 12mm 12mm;
+    min-height: 0;
+    padding: 7mm 8mm 6mm 8mm;
     background: linear-gradient(140deg, var(--tus-ink) 0%, #0c1323 48%, #162a55 100%);
     color: #fff;
     border-radius: 8px;
     border: 1px solid rgba(246, 247, 251, 0.08);
-    margin-bottom: 14mm;
-    page-break-after: always;
+    margin-bottom: 5mm;
+    page-break-after: auto;
+    page-break-inside: avoid;
   }
   .cover-orb {
     position: absolute;
@@ -72,17 +73,17 @@
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 10mm;
+    gap: 6mm;
     align-items: stretch;
   }
   .cover-main {
     flex: 1 1 122mm;
   }
   .cover-aside {
-    width: 58mm;
+    width: 52mm;
     display: flex;
     flex-direction: column;
-    gap: 4mm;
+    gap: 2mm;
   }
   .cover-edition {
     font-size: 7.2pt;
@@ -90,11 +91,11 @@
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: rgba(246, 247, 251, 0.62);
-    margin-bottom: 8mm;
+    margin-bottom: 3mm;
   }
   .cover-logo {
-    width: 88mm;
-    margin-bottom: 8mm;
+    width: 66mm;
+    margin-bottom: 3mm;
   }
   .cover-logo svg {
     display: block;
@@ -104,17 +105,17 @@
   .cover-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 2mm;
-    margin-bottom: 6mm;
+    gap: 1.5mm;
+    margin-bottom: 3mm;
   }
   .cover-pill {
     display: inline-block;
-    padding: 1.8mm 3.2mm;
+    padding: 1.2mm 2.2mm;
     border-radius: 999px;
     background: rgba(246, 247, 251, 0.08);
     border: 1px solid rgba(246, 247, 251, 0.14);
     color: var(--tus-paper);
-    font-size: 7.6pt;
+    font-size: 6.8pt;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -126,22 +127,22 @@
   }
   .cover h1 {
     color: #fff;
-    font-size: 30pt;
-    line-height: 1.04;
+    font-size: 20pt;
+    line-height: 1.08;
     font-weight: 700;
-    margin-bottom: 6mm;
+    margin-bottom: 2.5mm;
     max-width: 122mm;
   }
   .cover .subtitle {
-    font-size: 12pt;
+    font-size: 9.3pt;
     color: #d9e1ef;
-    line-height: 1.62;
-    margin-bottom: 8mm;
+    line-height: 1.45;
+    margin-bottom: 3mm;
     max-width: 122mm;
   }
   .cover-highlight {
     max-width: 118mm;
-    padding: 5mm 5.5mm;
+    padding: 3mm 3.5mm;
     border-radius: 6px;
     background: rgba(246, 247, 251, 0.06);
     border: 1px solid rgba(246, 247, 251, 0.12);
@@ -157,11 +158,11 @@
   .cover-highlight-text {
     margin: 0;
     color: #edf2fb;
-    font-size: 10.2pt;
-    line-height: 1.65;
+    font-size: 8.7pt;
+    line-height: 1.42;
   }
   .cover-panel {
-    padding: 4.5mm;
+    padding: 2.5mm;
     border-radius: 5px;
     background: rgba(246, 247, 251, 0.05);
     border: 1px solid rgba(246, 247, 251, 0.12);
@@ -178,29 +179,29 @@
     margin-bottom: 1.6mm;
   }
   .cover-panel-value {
-    font-size: 10.3pt;
+    font-size: 8.8pt;
     font-weight: 600;
     color: #fff;
-    line-height: 1.45;
+    line-height: 1.35;
   }
   .cover-panel-value-soft {
-    margin-top: 1mm;
-    font-size: 9pt;
+    margin-top: 0.5mm;
+    font-size: 7.8pt;
     color: rgba(246, 247, 251, 0.74);
   }
   .cover-panel-copy {
     margin: 0;
     color: #dde6f5;
-    font-size: 9.3pt;
-    line-height: 1.62;
+    font-size: 8pt;
+    line-height: 1.4;
   }
   .cover-footer {
     position: relative;
     z-index: 1;
     display: flex;
-    gap: 5mm;
-    margin-top: 12mm;
-    padding-top: 5mm;
+    gap: 4mm;
+    margin-top: 4mm;
+    padding-top: 3mm;
     border-top: 1px solid rgba(246, 247, 251, 0.14);
   }
   .cover-footer-card {
@@ -215,21 +216,22 @@
   }
   .cover-footer-value {
     color: #fff;
-    font-size: 9.8pt;
+    font-size: 8.5pt;
     font-weight: 600;
     line-height: 1.4;
   }
-  .section { margin-bottom: 10mm; page-break-inside: avoid; }
+  .section { margin-bottom: 5mm; page-break-inside: auto; }
+  .section-tight { margin-bottom: 4mm; }
   .section h2 {
-    font-size: 15pt; font-weight: 600; color: #0f172a;
-    padding-bottom: 3mm; border-bottom: 2px solid #0f172a;
-    margin-bottom: 4mm;
+    font-size: 13.2pt; font-weight: 600; color: #0f172a;
+    padding-bottom: 2mm; border-bottom: 1.5px solid #0f172a;
+    margin-bottom: 2.5mm;
   }
   .section h3 {
-    font-size: 11.5pt; font-weight: 600; color: #1e293b;
-    margin-top: 5mm; margin-bottom: 2mm;
+    font-size: 10.5pt; font-weight: 600; color: #1e293b;
+    margin-top: 3mm; margin-bottom: 1.5mm;
   }
-  .section p { margin: 0 0 3mm 0; }
+  .section p { margin: 0 0 2mm 0; }
   .eyebrow {
     display: inline-block; font-size: 7.5pt; font-weight: 700;
     letter-spacing: 0.2em; text-transform: uppercase;
@@ -254,12 +256,12 @@
     margin: 3mm 0 5mm 0;
   }
   .kpi-grid {
-    display: flex; flex-wrap: wrap; gap: 3mm;
-    margin: 3mm 0 5mm 0;
+    display: flex; flex-wrap: wrap; gap: 2mm;
+    margin: 2mm 0 3mm 0;
   }
   .kpi-card {
-    flex: 1 1 48mm; min-width: 48mm;
-    padding: 4mm 5mm;
+    flex: 1 1 38mm; min-width: 38mm;
+    padding: 2.8mm 3.2mm;
     background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
     border: 1px solid #e2e8f0;
     border-radius: 5px;
@@ -271,14 +273,14 @@
   }
   .kpi-card .kpi-value {
     font-family: 'Space Grotesk', 'Helvetica Neue', sans-serif;
-    font-size: 15pt; font-weight: 700; color: #0f172a; line-height: 1.1;
+    font-size: 12.8pt; font-weight: 700; color: #0f172a; line-height: 1.1;
   }
   .chart-block {
-    margin: 4mm 0 7mm 0;
+    margin: 2mm 0 4mm 0;
     page-break-inside: avoid;
   }
   .chart-card {
-    padding: 5mm;
+    padding: 3mm;
     background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
     border: 1px solid #e2e8f0;
     border-radius: 6px;
@@ -337,17 +339,61 @@
     line-height: 1.5;
   }
   .chart-block img {
-    max-width: 100%; height: auto; display: block;
+    width: 100%; max-width: 100%; max-height: 82mm; height: auto; display: block;
+    object-fit: contain;
     border-radius: 3px;
     background: #fff;
   }
   table.kv { width: 100%; border-collapse: collapse; margin-top: 2mm; }
   table.kv td {
-    padding: 2.2mm 3mm; border-bottom: 1px solid #f1f5f9;
-    vertical-align: top; font-size: 10pt;
+    padding: 1.5mm 2.2mm; border-bottom: 1px solid #f1f5f9;
+    vertical-align: top; font-size: 9.2pt;
   }
   table.kv td:first-child { color: #64748b; width: 60%; }
   table.kv td:last-child { font-weight: 600; text-align: right; color: #0f172a; }
+  .detail-table-wrap {
+    margin: 2mm 0 4mm 0;
+    page-break-inside: avoid;
+  }
+  .detail-table-title {
+    font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 9.8pt;
+    font-weight: 600;
+    color: #0f172a;
+    margin-bottom: 1.5mm;
+  }
+  table.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.detail-table th {
+    padding: 1.4mm 1.6mm;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 7.6pt;
+    font-weight: 700;
+    text-align: left;
+  }
+  table.detail-table td {
+    padding: 1.35mm 1.6mm;
+    border: 1px solid #e2e8f0;
+    color: #1f2937;
+    font-size: 7.8pt;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .limits-list {
+    margin: 1.5mm 0 0 0;
+    padding-left: 4.5mm;
+  }
+  .limits-list li {
+    margin-bottom: 1.2mm;
+    color: #475569;
+    font-size: 8.8pt;
+    line-height: 1.4;
+  }
   .pillar {
     display: flex; justify-content: space-between;
     padding: 2.5mm 0; border-bottom: 1px dashed #e2e8f0;
@@ -358,14 +404,14 @@
   .questions { counter-reset: qc; margin: 3mm 0; padding: 0; list-style: none; }
   .questions li {
     counter-increment: qc; position: relative;
-    padding: 3mm 4mm 3mm 12mm; margin-bottom: 2mm;
-    background: #f8fafc; border-left: 3px solid #0f766e;
-    border-radius: 2px; font-size: 10pt; line-height: 1.55;
+    padding: 2mm 3mm 2mm 10mm; margin-bottom: 1mm;
+    background: #f8fafc; border-left: 2px solid #0f766e;
+    border-radius: 2px; font-size: 9.2pt; line-height: 1.4;
   }
   .questions li::before {
     content: counter(qc);
-    position: absolute; left: 3mm; top: 3mm;
-    width: 6mm; height: 6mm;
+    position: absolute; left: 2.3mm; top: 2.1mm;
+    width: 5mm; height: 5mm;
     background: #0f766e; color: #fff;
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
@@ -412,7 +458,7 @@
     border-top: 1px solid var(--tus-line);
   }
   .journey-step {
-    padding: 4mm 0 4.5mm 0;
+    padding: 2.2mm 0 2.5mm 0;
     border-bottom: 1px solid var(--tus-line);
     page-break-inside: avoid;
   }
@@ -427,13 +473,85 @@
   .journey-step-text {
     font-family: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
     color: var(--tus-slate);
-    font-size: 11pt;
+    font-size: 9.5pt;
     font-weight: 500;
-    line-height: 1.48;
+    line-height: 1.38;
     letter-spacing: -0.01em;
   }
+  .analysis-list {
+    margin: 1.5mm 0 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm;
+  }
+  .analysis-list li {
+    flex: 1 1 78mm;
+    padding: 2.4mm 3mm;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #0f766e;
+    border-radius: 4px;
+    font-size: 9.1pt;
+    line-height: 1.42;
+    page-break-inside: avoid;
+  }
+  .detail-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5mm;
+    margin-top: 1.5mm;
+  }
+  .detail-block {
+    flex: 1 1 78mm;
+    padding: 2.8mm 3mm;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    page-break-inside: avoid;
+  }
+  .detail-block h3 {
+    margin: 0 0 1.5mm 0;
+    font-size: 9.6pt;
+    color: #0f172a;
+  }
+  .detail-block ul {
+    margin: 0;
+    padding-left: 4mm;
+  }
+  .detail-block li {
+    margin-bottom: 0.8mm;
+    color: #475569;
+    font-size: 8.4pt;
+    line-height: 1.35;
+  }
+  .report-grid {
+    display: flex;
+    gap: 5mm;
+    align-items: flex-start;
+    margin-bottom: 4mm;
+  }
+  .report-grid > .section {
+    flex: 1 1 0;
+    margin-bottom: 0;
+    min-width: 0;
+  }
+  .report-grid .section h2 { font-size: 12pt; }
+  .report-grid .muted-note { font-size: 8.6pt; }
+  .report-grid .journey-step-label { margin-bottom: 0.8mm; }
+  .report-grid .steps li {
+    padding: 2mm 2mm 2mm 10mm;
+    margin-bottom: 1mm;
+    font-size: 9.1pt;
+    line-height: 1.4;
+  }
+  .report-grid .steps li::before {
+    top: 2.2mm;
+    font-size: 6.8pt;
+  }
   .cta {
-    margin-top: 10mm;
+    margin-top: 5mm;
     background: linear-gradient(145deg, var(--tus-ink) 0%, #10172e 100%);
     color: #fff;
     border-radius: 8px;
@@ -451,16 +569,16 @@
   }
   .cta-main {
     flex: 1 1 116mm;
-    padding: 8mm 8mm 7mm 8mm;
+    padding: 5mm 5.5mm 4.5mm 5.5mm;
   }
   .cta-panel {
     width: 58mm;
-    padding: 8mm 7mm;
+    padding: 5mm;
     background: linear-gradient(145deg, rgba(11, 45, 255, 0.18) 0%, rgba(246, 247, 251, 0.05) 100%);
     border-left: 1px solid rgba(246, 247, 251, 0.08);
   }
-  .cta h3 { color: #fff; font-size: 16pt; margin-bottom: 3mm; }
-  .cta p { color: #cbd5e1; margin-bottom: 4mm; font-size: 10.5pt; line-height: 1.62; }
+  .cta h3 { color: #fff; font-size: 13.5pt; margin-bottom: 2mm; }
+  .cta p { color: #cbd5e1; margin-bottom: 2.5mm; font-size: 9.2pt; line-height: 1.45; }
   .cta-chips {
     display: flex;
     flex-wrap: wrap;
@@ -519,7 +637,7 @@
     font-size: 9pt;
   }
   .footer-legal {
-    margin-top: 15mm; padding-top: 5mm;
+    margin-top: 6mm; padding-top: 3mm;
     border-top: 1px solid #e5e7eb;
     font-size: 8pt; color: #9ca3af; text-align: center; line-height: 1.6;
   }
@@ -549,13 +667,13 @@
       </div>
       <div class="cover-pills">
         <span class="cover-pill cover-pill--accent">Rapport personnalisé</span>
-        <span class="cover-pill">Livret d'aide à la décision</span>
+        <span class="cover-pill">Synthèse d'aide à la décision</span>
       </div>
       <h1>{{ tool_name }}</h1>
       <p class="subtitle">{{ strategic.measures }}</p>
       <div class="cover-highlight">
         <div class="cover-highlight-label">Ce que vous allez lire</div>
-        <p class="cover-highlight-text">Un diagnostic lisible, des chiffres immédiatement partageables, et un plan d'action en 5 temps pour passer de l'intuition à la décision.</p>
+        <p class="cover-highlight-text">Vos chiffres, leur lecture, les hypothèses utilisées et les décisions à tester — réunis dans un document court et exploitable.</p>
       </div>
     </div>
     <div class="cover-aside">
@@ -574,8 +692,8 @@
         <div class="cover-panel-value">TUS-{{ report.pk|default:"—" }}-{{ generated_at|date:"Y" }}</div>
       </div>
       <div class="cover-panel">
-        <div class="cover-panel-label">Promesse du livret</div>
-        <p class="cover-panel-copy">Faire émerger le bon levier, le bon rythme d'action et les arbitrages à poser maintenant.</p>
+        <div class="cover-panel-label">Objet du rapport</div>
+        <p class="cover-panel-copy">Restituer le scénario calculé, ses hypothèses, ses limites et les actions à vérifier avant décision.</p>
       </div>
     </div>
   </div>
@@ -586,7 +704,7 @@
     </div>
     <div class="cover-footer-card">
       <div class="cover-footer-label">Format</div>
-      <div class="cover-footer-value">Livret premium PDF</div>
+      <div class="cover-footer-value">Rapport d'aide à la décision</div>
     </div>
     <div class="cover-footer-card">
       <div class="cover-footer-label">Statut</div>
@@ -597,8 +715,8 @@
 
 {% if verdict or score %}
 <div class="section">
-  <span class="eyebrow">Votre diagnostic</span>
-  <h2>Résultat clé</h2>
+  <span class="eyebrow">Synthèse exécutive</span>
+  <h2>Ce qu'il en est</h2>
   <div class="verdict">
     {% if score %}<div class="score">{{ score }}</div>{% endif %}
     {% if verdict %}<div class="verdict-text">{{ verdict }}</div>{% endif %}
@@ -619,6 +737,14 @@
     </div>
     {% endfor %}
   </div>
+</div>
+{% endif %}
+
+{% if analysis %}
+<div class="section section-tight">
+  <span class="eyebrow">Lecture de la simulation</span>
+  <h2>Ce que disent réellement vos chiffres</h2>
+  <ul class="analysis-list">{% for item in analysis %}<li>{{ item }}</li>{% endfor %}</ul>
 </div>
 {% endif %}
 
@@ -646,7 +772,7 @@
       <div class="chart-frame">
         <img src="{{ chart.data_url }}" alt="{{ chart.title|default:'Graphique' }}">
       </div>
-      <div class="chart-caption">Version export haute lisibilité, avec axes, graduations et légende conservés pour l'impression client.</div>
+      <div class="chart-caption">Lecture : ce graphique représente le scénario saisi. Interprétez-le avec les hypothèses, les indicateurs et les limites du calcul présentés dans ce rapport.</div>
     </div>
   </div>
   {% endfor %}
@@ -674,67 +800,100 @@
 {% endfor %}
 {% endif %}
 
-{% if user_inputs %}
-<div class="section">
-  <span class="eyebrow">Vos hypothèses</span>
-  <h2>Les données que vous avez saisies</h2>
-  <p class="muted-note">Gardez-les pour refaire la simulation avec des chiffres ajustés dans 30 jours.</p>
-  <table class="kv">
-    {% for item in user_inputs %}
-    <tr><td>{{ item.label }}</td><td>{{ item.value }}</td></tr>
+{% if details %}
+<div class="section section-tight">
+  <span class="eyebrow">Détail opérationnel</span>
+  <h2>Éléments à retenir du calcul</h2>
+  <div class="detail-blocks">
+    {% for detail in details %}
+    <div class="detail-block">
+      <h3>{{ detail.title }}</h3>
+      <ul>{% for line in detail.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
     {% endfor %}
-  </table>
+  </div>
 </div>
 {% endif %}
 
-{% if recommendations %}
-<div class="section">
-  <span class="eyebrow">Priorités</span>
-  <h2>Pistes d'action prioritaires</h2>
-  <ul class="steps">{% for reco in recommendations %}<li>{{ reco }}</li>{% endfor %}</ul>
+{% if tables %}
+<div class="section section-tight">
+  <span class="eyebrow">Détail du calcul</span>
+  <h2>Données et résultats structurés</h2>
+  {% for table in tables %}
+  <div class="detail-table-wrap">
+    <div class="detail-table-title">{{ table.title }}</div>
+    <table class="detail-table">
+      {% if table.headers %}
+      <thead><tr>{% for header in table.headers %}<th>{{ header|default:"—" }}</th>{% endfor %}</tr></thead>
+      {% endif %}
+      <tbody>
+        {% for row in table.rows %}
+        <tr>{% for cell in row %}<td>{{ cell|default:"—" }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
 </div>
 {% endif %}
 
-{% if strategic.questions %}
-<div class="section">
-  <span class="eyebrow">Pour aller plus loin</span>
-  <h2>3 questions à vous poser cette semaine</h2>
-  <p class="muted-note">Les meilleurs diagnostics déclenchent les bonnes questions. Prenez 15&nbsp;minutes pour celles-ci — seul·e, ou avec un pair.</p>
-  <ul class="questions">{% for q in strategic.questions %}<li>{{ q }}</li>{% endfor %}</ul>
-</div>
-{% endif %}
+<div class="report-grid">
+  {% if user_inputs %}
+  <div class="section">
+    <span class="eyebrow">Vos hypothèses</span>
+    <h2>Données utilisées</h2>
+    <p class="muted-note">Conservez-les : sans hypothèses explicites, un résultat chiffré n'est pas reproductible.</p>
+    <table class="kv">
+      {% for item in user_inputs %}
+      <tr><td>{{ item.label }}</td><td>{{ item.value }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
 
-{% if strategic.next_steps %}
-<div class="section">
-  <span class="eyebrow">Plan d'action</span>
-  <h2>5 étapes concrètes pour transformer ce diagnostic</h2>
-  <p class="journey-intro">Voici la séquence recommandée pour traduire ce rapport en décisions visibles, dans le bon ordre et sans dispersion.</p>
-  <ul class="journey-steps">{% for s in strategic.next_steps %}<li class="journey-step"><div class="journey-step-label">Étape {{ forloop.counter }}</div><div class="journey-step-text">{{ s }}</div></li>{% endfor %}</ul>
+  {% if strategic.limits %}
+  <div class="section">
+    <span class="eyebrow">Périmètre du calcul</span>
+    <h2>Ce que ce résultat ne dit pas</h2>
+    <ul class="limits-list">{% for item in strategic.limits %}<li>{{ item }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
 </div>
-{% endif %}
 
-{% if strategic.framework %}
-<div class="section">
-  <div class="framework">« {{ strategic.framework }} »</div>
+<div class="report-grid">
+  {% if recommendations %}
+  <div class="section">
+    <span class="eyebrow">Priorités issues du scénario</span>
+    <h2>Actions à tester</h2>
+    <ul class="steps">{% for reco in recommendations %}<li>{{ reco }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if strategic.next_steps %}
+  <div class="section">
+    <span class="eyebrow">Marche à suivre</span>
+    <h2>Étapes concrètes</h2>
+    <ul class="journey-steps">{% for s in strategic.next_steps %}<li class="journey-step"><div class="journey-step-label">Étape {{ forloop.counter }}</div><div class="journey-step-text">{{ s }}</div></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
 </div>
-{% endif %}
 
 <div class="cta">
   <div class="cta-grid">
     <div class="cta-main">
       <div class="cta-eyebrow">Et maintenant&nbsp;?</div>
-      <h3>Passez du diagnostic au système</h3>
-      <p>Ce rapport éclaire une zone. Pour en faire un plan d'action ajusté à votre réalité — votre équipe, votre marché, votre capacité d'exécution — un échange de 30&nbsp;minutes suffit souvent pour poser les 3 bonnes priorités.</p>
+      <h3>Transformer ce scénario en décision opérationnelle</h3>
+      <p>Le calcul donne un point de départ. Trait d’Union Studio peut vous aider à vérifier les hypothèses, traduire le diagnostic en indicateurs de pilotage et structurer l’outil ou le processus nécessaire pour suivre l’action dans le temps.</p>
       <div class="cta-chips">
         <span class="cta-chip">30 min</span>
-        <span class="cta-chip">Vision claire</span>
-        <span class="cta-chip">Priorités activables</span>
+        <span class="cta-chip">Hypothèses vérifiées</span>
+        <span class="cta-chip">Priorité claire</span>
         <span class="cta-chip">Feuille de route</span>
       </div>
     </div>
     <div class="cta-panel">
-      <div class="cta-panel-title">Ce que vous obtenez à l'issue de l'échange</div>
-      <ul class="cta-list"><li>Le levier à travailler en premier, pas le plus bruyant.</li><li>Un arbitrage concret entre croissance, marge et charge mentale.</li><li>Une prochaine action réaliste à enclencher sous 7 jours.</li></ul>
+      <div class="cta-panel-title">À l'issue de l'échange</div>
+      <ul class="cta-list"><li>Les hypothèses à confirmer ou corriger.</li><li>Le levier à traiter en premier et l'indicateur à suivre.</li><li>Une prochaine action cadrée, avec responsable et échéance.</li></ul>
       <div class="cta-contact">
         <strong>Parlons-en</strong> &nbsp;·&nbsp;
         {{ branding.email|default:"contact@traitdunion.studio" }}{% if branding.phone %} &nbsp;·&nbsp; {{ branding.phone }}{% endif %}<br>
@@ -749,7 +908,7 @@
   {% if branding.address %} · {{ branding.address }}{% endif %}{% if branding.city %}, {{ branding.zip_code|default:"" }} {{ branding.city }}{% endif %}
   {% if branding.siret %} · SIRET {{ branding.siret }}{% endif %}
   <br>
-  Ce rapport est personnel et confidentiel. Les recommandations sont génériques et ne constituent pas un conseil professionnel individualisé.
+  Ce rapport est personnel et confidentiel. Les calculs dépendent des hypothèses saisies ; les pistes proposées doivent être confrontées aux données réelles avant décision.
 </div>
 
 </body>

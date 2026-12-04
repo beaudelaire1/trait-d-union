@@ -53,6 +53,8 @@ class SimulatorReportService:
             'verdict': snapshot.get('verdict') or interpretation.get('verdict'),
             'score': snapshot.get('score'),
             'sections': snapshot.get('sections', []),
+            'tables': snapshot.get('tables', []),
+            'details': snapshot.get('details', []),
             'recommendations': (
                 snapshot.get('recommendations')
                 or interpretation.get('recommendations', [])
@@ -61,6 +63,7 @@ class SimulatorReportService:
             'results': results,
             'charts': charts or [],
             'headline': interpretation.get('headline'),
+            'analysis': interpretation.get('analysis', []),
             'strategic': get_content_for(report.tool_slug),
             'generated_at': timezone.now(),
         }
