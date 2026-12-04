@@ -67,30 +67,24 @@ Après la première création du compte administrateur, supprimer `DJANGO_SUPERU
 
 ## 5. Tâches planifiées
 
-Créer les Scheduled Tasks sur **la même application**, pas comme services supplémentaires.
+**Rien à configurer dans Coolify.** Au démarrage, `deploy/run_coolify.py` lance
+`python manage.py ensure_schedules`, qui enregistre les tâches dans Django-Q ;
+le `qcluster` du même conteneur les exécute. Elles sont visibles dans l'admin
+(Django Q › Tâches planifiées).
 
-### Avis Google Business
+| Tâche | Fréquence |
+|---|---|
+| `resend_unsent_simulator_reports` | toutes les 15 min |
+| `sync_google_reviews` | toutes les 6 h |
+| `audit_portfolio_projects` | lundi 04:00 |
+| `send_invoice_reminders` | chaque jour 09:00 (relances impayés) |
 
-```text
-0 */6 * * *
-python manage.py sync_google_reviews
-```
+Si des *Scheduled Tasks* équivalentes existent encore dans Coolify, **les supprimer**
+pour éviter les doubles exécutions (et les doubles relances clients).
 
-### Audit portfolio
-
-```text
-0 4 * * 1
-python manage.py audit_portfolio_projects
-```
-
-### Rapports simulateur non livrés
-
-```text
-*/15 * * * *
-python manage.py resend_unsent_simulator_reports
-```
-
-Vérifier le fuseau horaire configuré sur le serveur avant de considérer les heures cron comme définitives.
+Relances impayés : `INVOICE_DUNNING_ENABLED=False` les coupe ;
+`python manage.py send_invoice_reminders --dry-run` liste ce qui partirait.
+Cocher « Processus de relance terminé » sur une facture arrête ses relances.
 
 ## 6. Médias
 

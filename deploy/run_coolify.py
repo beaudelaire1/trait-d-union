@@ -77,6 +77,13 @@ try:
 except (subprocess.SubprocessError, OSError) as exc:
     print(f"[TUS] totp_startup failed: {exc}", file=sys.stderr, flush=True)
 
+# Recurring jobs (simulator report resend, Google reviews, invoice reminders…)
+# are registered as Django-Q schedules, run by the qcluster started below.
+try:
+    subprocess.run([sys.executable, "manage.py", "ensure_schedules"], check=True, timeout=120)
+except (subprocess.SubprocessError, OSError) as exc:
+    print(f"[TUS] ensure_schedules failed: {exc}", file=sys.stderr, flush=True)
+
 try:
     for command in commands:
         processes.append(subprocess.Popen(command))

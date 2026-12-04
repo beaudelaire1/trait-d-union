@@ -22,7 +22,20 @@ class PremiumEmailService:
         self.from_email = from_email or getattr(settings, "DEFAULT_FROM_EMAIL", None)
         self.from_name = getattr(settings, "DEFAULT_FROM_NAME", "Trait d'Union Studio")
 
-    def send_invoice_notification(self, invoice, payment_url: Optional[str] = None) -> bool:
+    REMINDER_TEXTS = {
+        1: "Sauf erreur de notre part, le règlement de cette facture ne nous est pas encore parvenu. "
+           "Si le paiement est en cours, merci de ne pas tenir compte de ce message.",
+        2: "Nous revenons vers vous au sujet de cette facture, dont l'échéance est dépassée. "
+           "Merci de procéder à son règlement dans les meilleurs délais.",
+        3: "Malgré nos précédents rappels, cette facture reste impayée. "
+           "Merci de régulariser la situation sous 8 jours ou de nous contacter.",
+        4: "Dernier rappel avant mise en demeure : cette facture reste impayée malgré nos relances. "
+           "Sans règlement ou retour de votre part sous 8 jours, nous serons contraints d'engager les suites prévues.",
+    }
+
+    def send_invoice_notification(
+        self, invoice, payment_url: Optional[str] = None, *, reminder_level: int = 0,
+    ) -> bool:
         """Envoie la facture au client (et en copie à l'admin).
 
         Utilise le template premium TUS avec charte graphique.
@@ -59,6 +72,16 @@ class PremiumEmailService:
         company_name = branding.get('name', "Trait d'Union Studio")
         
         subject = f"Facture {invoice.number} – {company_name}"
+        reminder_text = self.REMINDER_TEXTS.get(reminder_level, "") if reminder_level else ""
+        if reminder_text:
+            if not client_email:
+                # Une relance n'a de sens que chez le client.
+                return False
+            prefix = "Dernier rappel" if reminder_level >= 4 else "Rappel"
+            subject = (
+                f"{prefix} : facture {invoice.number} – reste à payer "
+                f"{invoice.remaining_due} € – {company_name}"
+            )
         
         # Construire l'URL de vue en ligne
         site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
@@ -88,6 +111,7 @@ class PremiumEmailService:
                 'company_name': company_name,
                 'payment_url': payment_url,
                 'view_url': view_url,
+                'reminder_text': reminder_text,
             },
         )
         
@@ -100,7 +124,7 @@ class PremiumEmailService:
             )
         text_body = (
             f"Bonjour{' ' + client_name if client_name else ''},\n\n"
-            f"Veuillez trouver ci-jointe votre facture {invoice.number}.\n"
+            f"{reminder_text or f'Veuillez trouver ci-jointe votre facture {invoice.number}.'}\n"
             f"Montant TTC: {invoice.total_ttc} €.\n"
             f"{paid_line}"
             f"{'Payer en ligne : ' + payment_url + chr(10) if payment_url else ''}\n"

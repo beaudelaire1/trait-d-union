@@ -369,19 +369,20 @@ class Invoice(models.Model):
             counter_width = 5 if self.is_credit_note else 3
             from django.db import transaction
             with transaction.atomic():
-                last = (
+                # Le plus grand compteur numérique, pas le dernier numéro par
+                # ordre alphabétique : « FAC-2026-1000 » < « FAC-2026-999 »
+                # en tri texte, ce qui produisait un doublon après 999.
+                numbers = list(
                     Invoice.objects
                     .select_for_update()
                     .filter(number__startswith=prefix)
-                    .order_by("number")
-                    .last()
+                    .values_list("number", flat=True)
                 )
                 counter = 0
-                if last and last.number:
-                    try:
-                        counter = int(last.number.rsplit("-", 1)[-1])
-                    except (ValueError, IndexError):
-                        counter = Invoice.objects.filter(number__startswith=prefix).count()
+                for existing in numbers:
+                    suffix = existing.rsplit("-", 1)[-1]
+                    if suffix.isdigit():
+                        counter = max(counter, int(suffix))
                 self.number = f"{prefix}{counter + 1:0{counter_width}d}"
         # Forcer le code type de facture cohérent avec is_credit_note
         if self.is_credit_note and self.invoice_type_code != InvoiceTypeCode.CREDIT_NOTE:

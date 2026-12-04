@@ -127,3 +127,77 @@ class TestFileMagic:
         f = SimpleUploadedFile('a.png', b'\x89PNG\r\n\x1a\nrest')
         validate_file_magic(f, '.png')
         assert f.read(4) == b'\x89PNG'
+
+
+class TestInvoiceNumbering:
+    def test_counter_past_999_is_numeric(self, client_profile):
+        inv = Invoice.objects.create(client=client_profile)
+        prefix = inv.number.rsplit('-', 1)[0]
+        Invoice.objects.filter(pk=inv.pk).update(number=f'{prefix}-999')
+        other = Invoice.objects.create(client=client_profile)
+        assert other.number == f'{prefix}-1000'
+        third = Invoice.objects.create(client=client_profile)
+        assert third.number == f'{prefix}-1001'
+
+
+class TestDunning:
+    def _overdue(self, invoice, days):
+        from datetime import timedelta
+        from django.utils import timezone
+        Invoice.objects.filter(pk=invoice.pk).update(
+            due_date=timezone.localdate() - timedelta(days=days))
+        invoice.refresh_from_db()
+        return invoice
+
+    def test_level_progression_and_gap(self, invoice):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.factures.management.commands.send_invoice_reminders import next_reminder_level
+        today = timezone.localdate()
+        inv = self._overdue(invoice, 1)
+        assert next_reminder_level(inv, today) is None  # trop tôt
+        inv = self._overdue(invoice, 60)
+        assert next_reminder_level(inv, today) == 1  # jamais un dernier rappel d'emblée
+        inv.last_reminder_level, inv.last_reminder_date = 1, today - timedelta(days=2)
+        assert next_reminder_level(inv, today) is None  # écart minimal
+        inv.last_reminder_date = today - timedelta(days=8)
+        assert next_reminder_level(inv, today) == 2
+        inv.last_reminder_level = 0
+        inv.last_reminder_date = None
+        inv = self._overdue(invoice, 200)
+        assert next_reminder_level(inv, today) is None  # trop ancienne : suivi manuel
+
+    def test_command_sends_and_records(self, invoice, settings):
+        from django.core.management import call_command
+        settings.BREVO_API_KEY = ''
+        settings.EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+        invoice.register_payment(Decimal('100'))
+        self._overdue(invoice, 5)
+        call_command('send_invoice_reminders')
+        invoice.refresh_from_db()
+        assert invoice.last_reminder_level == 1 and invoice.reminder_count == 1
+        sent = [m for m in mail.outbox if 'jeanne@client.test' in m.to]
+        assert sent and sent[0].subject.startswith('Rappel') and '900' in sent[0].subject
+        mail.outbox.clear()
+        call_command('send_invoice_reminders')  # même jour : rien de plus
+        assert not [m for m in mail.outbox if 'jeanne@client.test' in m.to]
+
+    def test_paid_invoice_never_reminded(self, invoice, settings):
+        from django.core.management import call_command
+        settings.EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+        invoice.register_payment(Decimal('1000'))
+        self._overdue(invoice, 20)
+        call_command('send_invoice_reminders')
+        assert not mail.outbox
+
+
+class TestSchedules:
+    def test_ensure_schedules_idempotent(self, db):
+        from django.core.management import call_command
+        from django_q.models import Schedule
+        call_command('ensure_schedules')
+        call_command('ensure_schedules')
+        names = set(Schedule.objects.values_list('name', flat=True))
+        assert {'resend_unsent_simulator_reports', 'sync_google_reviews',
+                'audit_portfolio_projects', 'send_invoice_reminders'} <= names
+        assert Schedule.objects.count() == 4

@@ -6,7 +6,7 @@ un thread d'arrière-plan côté web (réponse non bloquante). Si ce thread est 
 rapport reste avec ``pdf_sent_at = NULL``. Ce cron le détecte et le renvoie,
 garantissant la livraison.
 
-Planifié via render.yaml (toutes les 15 min environ).
+Planifié par ``ensure_schedules`` (Django-Q, toutes les 15 min).
 """
 from __future__ import annotations
 
@@ -52,6 +52,9 @@ class Command(BaseCommand):
                 pdf_sent_at__isnull=True,
                 send_attempts__lt=max_attempts,
                 created_at__gte=cutoff,
+                # Laisse au thread d'envoi initial le temps de finir : sans ce
+                # délai, un rapport en cours d'envoi partait deux fois.
+                created_at__lte=timezone.now() - timedelta(minutes=5),
             )
             .order_by("created_at")[:limit]
         )
