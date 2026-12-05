@@ -72,6 +72,18 @@ class TestPublicPages:
         response = client.get(reverse('pages:home'))
         assert b'Logo inactif' not in response.content
 
+    def test_trusted_logo_links_to_client_site_when_set(self, client):
+        from apps.pages.models import TrustedLogo
+
+        TrustedLogo.objects.create(
+            name="Client avec site",
+            legacy_static_path="img/trusted/eebc-logo.png",
+            website_url="https://client.example.com/",
+        )
+
+        content = client.get(reverse('pages:home')).content
+        assert b'href="https://client.example.com/" target="_blank" rel="noopener"' in content
+
     def test_services_template(self, client):
         response = client.get(reverse('pages:services'))
         assert 'pages/services_positioned.html' in [t.name for t in response.templates]

@@ -18,15 +18,27 @@
                 Ressources <span class="text-tus-blue-a11y">premium</span>
             </h1>
             <p class="text-tus-white/70 text-lg max-w-2xl mx-auto">
+                {% if available_resources %}
                 Des outils concrets pour préparer et réussir votre projet web. Téléchargez gratuitement nos guides et templates.
+                {% else %}
+                Nos guides et modèles pour préparer votre projet web sont en cours de finalisation. En attendant, nos simulateurs et nos chroniques sont en accès libre.
+                {% endif %}
             </p>
+            {% if not available_resources %}
+            <div class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+                <a href="{% url 'simulateur:hub' %}" class="px-7 py-3.5 rounded-full bg-tus-blue font-semibold text-tus-white">Essayer les simulateurs</a>
+                <a href="{% url 'chroniques:list' %}" class="px-7 py-3.5 rounded-full border border-white/15 text-tus-white/80 hover:border-tus-blue/50 hover:text-white transition-colors">Lire les chroniques</a>
+            </div>
+            {% endif %}
         </div>
     </section>
 
-    <!-- Resources Grid -->
+    {% if available_resources %}
+    <!-- Resources Grid — une carte n'apparaît que si son fichier existe -->
     <section class="py-16 px-6 relative z-10">
         <div class="max-w-5xl mx-auto grid md:grid-cols-2 gap-8">
-            
+
+            {% if 'checklist' in available_resources %}
             <!-- Checklist -->
  <div class="group relative reveal td-100" >
                 <div class="absolute -inset-0.5 bg-gradient-to-r from-tus-blue/50 to-tus-blue/30 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
@@ -67,7 +79,9 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
 
+            {% if 'cahier-des-charges' in available_resources %}
             <!-- Cahier des charges -->
  <div class="group relative reveal td-200" >
                 <div class="absolute -inset-0.5 bg-gradient-to-r from-tus-blue/50 to-tus-blue/30 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500"></div>
@@ -79,7 +93,7 @@
                             </svg>
                         </div>
                         <div>
-                            <span class="inline-block px-2 py-1 bg-blue-500/10 text-blue-400 text-xs font-medium rounded mb-2">DOCX</span>
+                            <span class="inline-block px-2 py-1 bg-blue-500/10 text-blue-400 text-xs font-medium rounded mb-2">PDF</span>
                             <h3 class="text-xl font-display font-bold">Modèle de cahier des charges</h3>
                         </div>
                     </div>
@@ -108,8 +122,10 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
         </div>
     </section>
+    {% endif %}
 
     <!-- Newsletter CTA -->
     <section class="py-20 px-6 relative z-10">

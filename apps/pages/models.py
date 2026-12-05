@@ -21,6 +21,11 @@ class TrustedLogo(models.Model):
         editable=False,
         help_text="Chemin statique conservé pour les logos historiques.",
     )
+    website_url = models.URLField(
+        "Site du client",
+        blank=True,
+        help_text="Optionnel : rend le logo cliquable (ouvre dans un nouvel onglet).",
+    )
     is_active = models.BooleanField("Actif", default=True)
     order = models.PositiveIntegerField("Ordre d'affichage", default=0)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -177,8 +177,10 @@ mesure à Cayenne, Kourou, Martinique et Guadeloupe.{% endblock %}
         <div class="trust-strip reveal" aria-label="Logos des clients accompagnés par Trait d'Union Studio">
             {% for logo in trusted_logos %}
             <div class="trust-item" title="{{ logo.name }}">
+                {% if logo.website_url %}<a href="{{ logo.website_url }}" target="_blank" rel="noopener">{% endif %}
                 <img src="{{ logo.image_url }}" alt="{{ logo.name }}"
                      decoding="async" loading="lazy">
+                {% if logo.website_url %}</a>{% endif %}
             </div>
             {% endfor %}
         </div>

@@ -14,7 +14,7 @@ class TrustedLogoAdmin(admin.ModelAdmin):
     list_filter = ("is_active",)
     search_fields = ("name",)
     readonly_fields = ("preview_large", "created_at")
-    fields = ("name", "logo", "preview_large", "is_active", "order", "created_at")
+    fields = ("name", "logo", "preview_large", "website_url", "is_active", "order", "created_at")
 
     @admin.display(description="Aperçu")
     def preview(self, obj: TrustedLogo) -> str:

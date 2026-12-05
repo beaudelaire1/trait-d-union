@@ -515,6 +515,7 @@ JAZZMIN_SETTINGS = {
         "chroniques.Article": "fas fa-pen-nib",
         "chroniques.Category": "fas fa-tags",
         "pages.Page": "fas fa-pager",
+        "pages.TrustedLogo": "fas fa-award",
         "resources.Resource": "fas fa-cubes",
         "services.Service": "fas fa-concierge-bell",
     },
