@@ -31,6 +31,7 @@ echo "[TUS] Publishing the case studies if missing..."
 python manage.py seed_iteag --si-absent
 python manage.py seed_eebc --si-absent
 python manage.py seed_netexpress --si-absent
+python manage.py seed_weskaink --si-absent
 
 # La commande EEBC a longtemps visé le slug « eebc » alors que la fiche
 # d'origine porte « eebc-gestion » : chaque déploiement publiait donc une
