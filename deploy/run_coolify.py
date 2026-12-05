@@ -1,7 +1,8 @@
 """Run Trait d'Union Studio web + Django-Q2 inside one Coolify container.
 
 Coolify manages a single application/container. This lightweight supervisor
-starts Gunicorn and qcluster, forwards termination signals to both processes,
+applies pending migrations, then starts Gunicorn and qcluster, forwards
+termination signals to both processes,
 and exits if either critical process stops unexpectedly so Coolify can restart
 the container cleanly.
 """
@@ -45,55 +46,92 @@ def _terminate_all(signum: int | None = None, _frame=None) -> None:
                 pass
 
 
-signal.signal(signal.SIGTERM, _terminate_all)
-signal.signal(signal.SIGINT, _terminate_all)
+def _server_commands() -> list[list[str]]:
+    port = os.environ.get("PORT", "8000")
+    workers = os.environ.get("GUNICORN_WORKERS", "2")
+    threads = os.environ.get("GUNICORN_THREADS", "4")
+    timeout = os.environ.get("GUNICORN_TIMEOUT", "120")
+    return [
+        [
+            "gunicorn",
+            "config.wsgi:application",
+            "--preload",
+            "--bind",
+            f"0.0.0.0:{port}",
+            "--workers",
+            workers,
+            "--threads",
+            threads,
+            "--timeout",
+            timeout,
+        ],
+        [sys.executable, "manage.py", "qcluster"],
+    ]
 
-port = os.environ.get("PORT", "8000")
-workers = os.environ.get("GUNICORN_WORKERS", "2")
-threads = os.environ.get("GUNICORN_THREADS", "4")
-timeout = os.environ.get("GUNICORN_TIMEOUT", "120")
 
-commands = [
-    [
-        "gunicorn",
-        "config.wsgi:application",
-        "--preload",
-        "--bind",
-        f"0.0.0.0:{port}",
-        "--workers",
-        workers,
-        "--threads",
-        threads,
-        "--timeout",
-        timeout,
-    ],
-    [sys.executable, "manage.py", "qcluster"],
-]
+def _apply_migrations() -> None:
+    """Bring the schema up to date before anything serves a request.
 
-# TOTP maintenance (lockout reset, optional one-shot re-enrolment). Never block
-# the web server from starting if it fails.
-try:
-    subprocess.run([sys.executable, "manage.py", "totp_startup"], check=True, timeout=120)
-except (subprocess.SubprocessError, OSError) as exc:
-    print(f"[TUS] totp_startup failed: {exc}", file=sys.stderr, flush=True)
+    Coolify's post-deployment command also migrates, but only once the new
+    container is already up: in between, the new code queried columns that did
+    not exist yet and the home page answered 500. Migrating here first closes
+    that window — the HEALTHCHECK cannot pass before Gunicorn listens, so
+    Coolify keeps routing traffic to the previous container meanwhile.
 
-try:
-    for command in commands:
-        processes.append(subprocess.Popen(command))
+    A failed migration stops the container instead of serving a schema the code
+    does not match; the previous container then stays in service.
+    """
+    timeout = int(os.environ.get("MIGRATE_TIMEOUT", "600"))
+    try:
+        subprocess.run(
+            [sys.executable, "manage.py", "migrate", "--noinput"],
+            check=True,
+            timeout=timeout,
+        )
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"[TUS] migrate failed, not starting: {exc}", file=sys.stderr, flush=True)
+        raise SystemExit(1) from exc
 
-    while True:
-        for process in processes:
-            return_code = process.poll()
-            if return_code is not None:
-                if not stopping:
-                    print(
-                        f"[TUS] Critical process exited with code {return_code}; stopping container.",
-                        file=sys.stderr,
-                        flush=True,
-                    )
-                    _terminate_all()
-                    raise SystemExit(return_code or 1)
-                raise SystemExit(return_code)
-        time.sleep(1)
-finally:
-    _terminate_all()
+
+def _run_totp_startup() -> None:
+    """TOTP maintenance (lockout reset, optional one-shot re-enrolment).
+
+    Never blocks the web server from starting if it fails.
+    """
+    try:
+        subprocess.run([sys.executable, "manage.py", "totp_startup"], check=True, timeout=120)
+    except (subprocess.SubprocessError, OSError) as exc:
+        print(f"[TUS] totp_startup failed: {exc}", file=sys.stderr, flush=True)
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, _terminate_all)
+    signal.signal(signal.SIGINT, _terminate_all)
+
+    _apply_migrations()
+    _run_totp_startup()
+
+    try:
+        for command in _server_commands():
+            processes.append(subprocess.Popen(command))
+
+        while True:
+            for process in processes:
+                return_code = process.poll()
+                if return_code is not None:
+                    if not stopping:
+                        print(
+                            f"[TUS] Critical process exited with code {return_code}; stopping container.",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                        _terminate_all()
+                        raise SystemExit(return_code or 1)
+                    raise SystemExit(return_code)
+            time.sleep(1)
+    finally:
+        _terminate_all()
+
+
+if __name__ == "__main__":
+    main()
