@@ -4,6 +4,14 @@
 
    Variables transmises : key, label, icon, subtitle, tool, display,
    score, grade, detail_url, fallback_url, is_manual.
+
+   Tailwind ne voit pas les classes assemblées dans _audit_card_inner.html
+   (« hover:border-{{ accent_class }}/30 »…). Elles sont écrites ici en toutes
+   lettres pour qu'il les génère — à tenir à jour avec le gabarit interne :
+   hover:border-tus-green/30 bg-tus-green/10 border-tus-green/30 text-tus-green
+   shadow-tus-green/5 from-tus-green/60 to-tus-green
+   hover:border-tus-blue-a11y/30 bg-tus-blue-a11y/10 border-tus-blue-a11y/30
+   text-tus-blue-a11y shadow-tus-blue-a11y/5 from-tus-blue-a11y/60 to-tus-blue-a11y
 {% endcomment %}
 
 {% if color == 'green' %}

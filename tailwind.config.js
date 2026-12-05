@@ -4,10 +4,22 @@ module.exports = {
     './templates/**/*.html',
     './apps/**/templates/**/*.html',
     './static/**/*.js',
+    // Form widgets carry their classes in Python (attrs={'class': ...}).
+    './apps/**/forms.py',
+    './apps/**/widgets.py',
+    './apps/**/templatetags/*.py',
+    './core/**/forms.py',
   ],
   darkMode: 'class',
   theme: {
     extend: {
+      // Steps used by the templates (/3, /8, /12) that the default scale lacks:
+      // without them those colour modifiers silently generate no CSS.
+      opacity: {
+        '3': '0.03',
+        '8': '0.08',
+        '12': '0.12',
+      },
       colors: {
         'tus-black': 'rgb(var(--tus-black-rgb) / <alpha-value>)',
         'tus-white': 'rgb(var(--tus-white-rgb) / <alpha-value>)',

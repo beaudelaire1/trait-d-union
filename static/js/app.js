@@ -241,13 +241,33 @@ document.addEventListener('DOMContentLoaded', function () {
     // Generic reveals (.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip)
     const revealElements = document.querySelectorAll('.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip');
 
+    // .reveal-clip starts at clip-path: inset(100% 0 0 0). Chromium applies an
+    // element's own clip-path when computing its intersection, so a fully
+    // clipped element never intersects and would stay invisible forever. Those
+    // elements are therefore watched through their parent, which is not clipped.
+    const clipRevealsByProxy = new Map();
+    const REVEAL_SELECTOR = '.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip';
+
+    const activateReveal = (el) => {
+        const delay = el.style.transitionDelay || el.style.animationDelay || '0s';
+        const ms = parseFloat(delay) * 1000;
+        setTimeout(() => el.classList.add('active'), ms);
+    };
+
     const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                const delay = entry.target.style.transitionDelay || entry.target.style.animationDelay || '0s';
-                const ms = parseFloat(delay) * 1000;
-                setTimeout(() => entry.target.classList.add('active'), ms);
-                revealObserver.unobserve(entry.target);
+                const target = entry.target;
+                const proxied = clipRevealsByProxy.get(target);
+                if (proxied) {
+                    proxied.forEach(activateReveal);
+                    clipRevealsByProxy.delete(target);
+                }
+                // The proxy may itself be a reveal element.
+                if (!proxied || target.matches(REVEAL_SELECTOR)) {
+                    activateReveal(target);
+                }
+                revealObserver.unobserve(target);
             }
         });
     }, {
@@ -255,7 +275,38 @@ document.addEventListener('DOMContentLoaded', function () {
         rootMargin: '0px 0px -60px 0px'
     });
 
-    revealElements.forEach(el => revealObserver.observe(el));
+    const observeReveal = (el) => {
+        const proxy = el.classList.contains('reveal-clip') ? el.parentElement : null;
+        if (!proxy) {
+            revealObserver.observe(el);
+            return;
+        }
+        if (!clipRevealsByProxy.has(proxy)) {
+            clipRevealsByProxy.set(proxy, new Set());
+        }
+        clipRevealsByProxy.get(proxy).add(el);
+        revealObserver.observe(proxy);
+    };
+
+    revealElements.forEach(observeReveal);
+
+    // The observer ignores the last 60px of the viewport (rootMargin). Content
+    // sitting in those last pixels of the page — the footer's copyright line —
+    // can never cross that line, so reveal whatever is on screen once the
+    // visitor has reached the end of the page (or if the page does not scroll).
+    const revealAtPageEnd = () => {
+        const doc = document.documentElement;
+        if (window.innerHeight + window.scrollY < doc.scrollHeight - 2) return;
+        document.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
+            if (el.classList.contains('active')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight && rect.bottom > 0) {
+                el.classList.add('active');
+            }
+        });
+    };
+    window.addEventListener('scroll', revealAtPageEnd, { passive: true });
+    window.addEventListener('load', revealAtPageEnd);
 
     // Suspense dividers — cinematic reveal with .active class
     const suspenseDividers = document.querySelectorAll('.suspense-divider');
@@ -444,9 +495,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.body.addEventListener('htmx:afterSettle', function (evt) {
         const target = evt.detail.target || document.body;
         // Re-observe reveal elements inside swapped content
-        target.querySelectorAll('.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip').forEach(el => {
+        target.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
             if (!el.classList.contains('active')) {
-                revealObserver.observe(el);
+                observeReveal(el);
             }
         });
         // Re-observe stagger containers
