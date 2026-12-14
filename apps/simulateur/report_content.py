@@ -600,7 +600,7 @@ REPORT_OVERRIDES = {
         'framework': "La matrice sert à rendre les arbitrages visibles ; elle ne remplace pas la gestion des dépendances et des ressources.",
     },
     'cout-inaction': {
-        'category': 'Décision d'investissement',
+        'category': "Décision d'investissement",
         'measures': "Le modèle cumule la perte mensuelle attribuée au statu quo, éventuellement aggravée dans le temps, puis la compare au coût et au délai d'une solution ainsi qu'à la réduction attendue du problème.",
         'limits': [
             "La perte mensuelle et son aggravation sont des hypothèses : évitez de présenter le coût d'inaction comme un manque à gagner certain.",
