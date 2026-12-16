@@ -7,7 +7,6 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
@@ -15,7 +14,7 @@ from django.utils import timezone
 from services.models import Service
 from .forms import QuoteRequestForm, QuoteAdminForm
 from .models import QuoteRequest, Quote, QuoteRequestPhoto, QuoteValidation
-from .services import create_invoice_from_quote
+from .invoice_actions import invoice_for_staff
 from .forms import QuoteValidationCodeForm
 from apps.devis.application.quote_validation import (
     QuoteNotValidatableError,
@@ -120,7 +119,19 @@ def admin_quote_edit(request, pk):
     if request.method == "POST":
         form = QuoteAdminForm(request.POST, instance=quote)
         action = request.POST.get("_action")
+        if action == "convert_invoice" and quote.status == Quote.QuoteStatus.INVOICED:
+            messages.warning(request, f"{quote.number} a déjà été facturé.")
+            return redirect("devis:admin_quote_edit", pk=quote.pk)
         if form.is_valid():
+            if action == "convert_invoice":
+                # Un ancien formulaire ne doit jamais réécrire le statut d'un devis déjà facturé.
+                if form.has_changed():
+                    form.add_error(None, "Vérifiez et enregistrez vos modifications avant de facturer.")
+                    return render(request, "devis/admin_quote_edit.html", {"form": form, "quote": quote})
+                result = invoice_for_staff(request, quote)
+                if result is None:
+                    return redirect("devis:admin_quote_edit", pk=quote.pk)
+                return redirect("admin:factures_invoice_change", result.invoice.pk)
             form.save()
             if action == "generate_pdf":
                 quote.generate_pdf(attach=True)
@@ -131,11 +142,6 @@ def admin_quote_edit(request, pk):
                 from core.tasks import async_send_quote_email
                 async_send_quote_email(quote.pk)
                 messages.success(request, "Email en cours d'envoi.")
-            elif action == "convert_invoice":
-                result = create_invoice_from_quote(quote)
-                invoice = result.invoice
-                messages.success(request, f"Converti en facture : {invoice.number}")
-                return redirect(reverse("admin:factures_invoice_change", args=[invoice.pk]))
             return redirect("devis:admin_quote_edit", pk=quote.pk)
     else:
         form = QuoteAdminForm(instance=quote)

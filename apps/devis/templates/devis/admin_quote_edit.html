@@ -83,7 +83,7 @@
                     </button>
                     {% endif %}
 
-                    {% if quote.status == 'accepted' %}
+                    {% if quote.status == 'accepted' and perms.devis.change_quote and perms.factures.add_invoice %}
                     <button type="submit" name="_action" value="convert_invoice"
                             class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
                         Convertir en facture

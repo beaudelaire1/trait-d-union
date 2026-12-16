@@ -28,6 +28,12 @@
             </a>
         </div>
 
+        {% for message in messages %}
+        <p role="status" class="mb-4 rounded-lg border px-4 py-3 {% if message.level_tag == 'success' %}border-tus-green/20 text-tus-green{% else %}border-tus-white/20 text-tus-white{% endif %}">
+            {{ message }}
+        </p>
+        {% endfor %}
+
         <!-- Table -->
         <div class="bg-tus-white/5 backdrop-blur-sm border border-tus-white/10 rounded-2xl overflow-hidden">
             {% if invoices %}

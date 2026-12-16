@@ -341,8 +341,8 @@ class Quote(models.Model):
     def items(self) -> List["QuoteItem"]:
         return self.quote_items.all()
 
-    def compute_totals(self):
-        """Calcule et met à jour les totaux HT, TVA et TTC à partir des items.
+    def compute_totals(self, *, save=True):
+        """Calcule les totaux HT, TVA et TTC, sans écriture pour une prévisualisation.
 
         ⚡ PERFORMANCE: Uses DB-level aggregation (Sum + F expressions) instead of
         Python-side loop, matching the pattern in Invoice.compute_totals().
@@ -368,7 +368,8 @@ class Quote(models.Model):
         self.total_ht = agg['sum_ht'] or Decimal("0.00")
         self.tva = agg['sum_tva'] or Decimal("0.00")
         self.total_ttc = self.total_ht + self.tva
-        self.save(update_fields=["total_ht", "tva", "total_ttc"])
+        if save:
+            self.save(update_fields=["total_ht", "tva", "total_ttc"])
 
     def generate_pdf(self, attach: bool = True) -> bytes:
         """Génère un PDF premium pour ce devis via WeasyPrint.
