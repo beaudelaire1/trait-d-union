@@ -9,10 +9,10 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.devis.invoice_actions import invoice_for_staff
 from apps.devis.models import Quote
 from .models import Invoice
 
@@ -27,27 +27,20 @@ def create_invoice(request, quote_id: int):
     Utilise le service de conversion Quote → Invoice.
     """
     quote = get_object_or_404(Quote, pk=quote_id)
-    
+    result = invoice_for_staff(request, quote)
+    if result is None:
+        return redirect("factures:archive")
+
+    invoice = result.invoice
+    if not invoice.invoice_items.exists():
+        messages.warning(request, "Attention, la facture créée ne contient aucune ligne.")
+
     try:
-        # Création de la facture via le service dédi é
-        from apps.devis.services import create_invoice_from_quote
-        result = create_invoice_from_quote(quote)
-        invoice = result.invoice
-        
-        # Génération du PDF
         invoice.generate_pdf(attach=True)
-        
-        messages.success(request, f"La facture {invoice.number} a été créée avec succès.")
-        
-        # Alerte si la facture est vide
-        if not invoice.invoice_items.exists():
-            messages.warning(request, "Attention : la facture créée ne contient aucune ligne.")
-            
-    except Exception as e:
-        logger.error(f"Erreur lors de la création de facture depuis devis {quote_id}: {e}", exc_info=True)
-        messages.error(request, f"Erreur lors de la création de la facture : {str(e)}")
-        
-    return redirect(reverse("factures:archive"))
+    except Exception:
+        logger.exception("Échec du PDF de la facture %s", invoice.pk)
+        messages.warning(request, f"La facture {invoice.number} existe. Son PDF reste à générer.")
+    return redirect("factures:archive")
 
 
 @staff_member_required

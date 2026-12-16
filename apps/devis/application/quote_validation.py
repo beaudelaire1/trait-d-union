@@ -95,10 +95,6 @@ def confirm_quote_validation_code(
     if validation.is_expired:
         raise QuoteValidationExpiredError("Validation expirée.")
 
-    ok = validation.verify(submitted_code)
-    if not ok:
-        return False
-
     # ── Audit trail e-signature ──────────────────────────────────
     now = timezone.now()
     audit_trail = {
@@ -116,6 +112,12 @@ def confirm_quote_validation_code(
     }
 
     with transaction.atomic():
+        # Un code déjà ouvert dans un autre onglet ne doit pas rouvrir un devis facturé.
+        current = Quote.objects.select_for_update().only("status").get(pk=quote.pk)
+        if current.status == Quote.QuoteStatus.INVOICED:
+            raise QuoteValidationExpiredError("Le devis est déjà facturé.")
+        if not validation.verify(submitted_code):
+            return False
         quote.status = Quote.QuoteStatus.ACCEPTED
         quote.validated_at = now
         quote.validated_audit_trail = audit_trail

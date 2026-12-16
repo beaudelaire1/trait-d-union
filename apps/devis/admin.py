@@ -1,10 +1,26 @@
-from django.contrib import admin, messages
-from django.urls import path, reverse
-from django.shortcuts import get_object_or_404, redirect
-from django.utils.html import format_html
 from django import forms
+from django.contrib import admin, messages
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils.decorators import method_decorator
+from django.utils.html import format_html
+from django.views.decorators.http import require_POST
+
 from apps.clients.models import ClientDocument, ClientNotification
+from .invoice_actions import can_invoice, invoice_for_staff
 from .models import Quote, QuoteItem
+from .services import OFFLINE_STATUSES, OfflineAgreement, quote_revision
+
+
+class OfflineInvoiceForm(forms.Form):
+    revision = forms.CharField(widget=forms.HiddenInput)
+    confirmed = forms.BooleanField(label="Je confirme avoir reçu l’accord du client")
+    reference = forms.CharField(
+        label="Référence de l’accord (facultatif)", max_length=255, required=False,
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Courriel, bon signé…"}),
+    )
 
 
 class QuoteAdminForm(forms.ModelForm):
@@ -49,6 +65,7 @@ class QuoteAdmin(admin.ModelAdmin):
     actions = [
         "action_generate_pdf",
         "action_convert_to_invoice",
+        "action_invoice_offline",
         "action_send_quote_email",
         "action_validate_and_create_account",
         "action_generate_pdf_and_publish",
@@ -100,12 +117,17 @@ class QuoteAdmin(admin.ModelAdmin):
         self._publish_to_portal(quote, request)
         return redirect(reverse("admin:devis_quote_change", args=[quote.pk]))
 
+    def has_invoice_permission(self, request):
+        return can_invoice(request.user)
+
+    @method_decorator(require_POST)
     def _view_convert_invoice(self, request, pk: int):
         quote = get_object_or_404(Quote, pk=pk)
-        invoice = quote.convert_to_invoice()
-        self.message_user(request, f"Devis converti en facture : {invoice.number}", level=messages.SUCCESS)
-        self._publish_to_portal(quote, request)
-        return redirect(reverse("admin:factures_invoice_change", args=[invoice.pk]))
+        result = invoice_for_staff(request, quote)
+        if result is None:
+            return redirect("admin:devis_quote_change", quote.pk)
+        self._publish_to_portal(result.quote, request)
+        return redirect("admin:factures_invoice_change", result.invoice.pk)
 
     @admin.action(description="📄 Générer le devis en PDF")
     def action_generate_pdf(self, request, queryset):
@@ -179,30 +201,79 @@ class QuoteAdmin(admin.ModelAdmin):
                     published += 1
         self.message_user(request, f"PDF généré. {published} publié(s) sur le portail.", level=messages.SUCCESS)
 
-    @admin.action(description="🧾 Convertir en facture")
+    @admin.action(permissions=["invoice"], description="🧾 Convertir en facture")
     def action_convert_to_invoice(self, request, queryset):
         for quote in queryset:
-            if hasattr(quote, "convert_to_invoice"):
-                invoice = quote.convert_to_invoice()
-                self.message_user(request, f"{quote.number} → {invoice.number}", level=messages.SUCCESS)
-        self.message_user(request, "Devis converti en facture.", level=messages.SUCCESS)
+            invoice_for_staff(request, quote)
 
-    @admin.action(description="🧾 Convertir en facture et publier sur portail")
+    @admin.action(permissions=["invoice"], description="Facturer avec accord hors plateforme")
+    def action_invoice_offline(self, request, queryset):
+        if request.POST.get("confirm_offline") == "yes":
+            for quote in queryset:
+                form = OfflineInvoiceForm(request.POST, prefix=str(quote.pk))
+                if request.POST.get(form.add_prefix("confirmed")) != "yes":
+                    self.message_user(
+                        request, f"{quote.number} ignoré, aucun accord confirmé.", level=messages.WARNING,
+                    )
+                    continue
+                if not form.is_valid():
+                    self.message_user(
+                        request, f"{quote.number} ignoré. Vérifiez la confirmation de l’accord et sa référence.",
+                        level=messages.WARNING,
+                    )
+                    continue
+                agreement = OfflineAgreement(
+                    actor=request.user,
+                    revision=form.cleaned_data["revision"],
+                    reference=form.cleaned_data["reference"],
+                )
+                invoice_for_staff(request, quote, agreement=agreement)
+            return None
+
+        rows = []
+        for quote in queryset.select_related("client").prefetch_related("quote_items", "invoices"):
+            if quote.status not in OFFLINE_STATUSES or quote.invoices.exists():
+                self.message_user(
+                    request, f"{quote.number} ignoré. L’accord hors plateforme est réservé aux devis "
+                    "en brouillon, envoyés ou validés sans facture associée.",
+                    level=messages.WARNING,
+                )
+                continue
+            quote.compute_totals(save=False)
+            form = OfflineInvoiceForm(prefix=str(quote.pk), initial={"revision": quote_revision(quote)})
+            rows.append((quote, form))
+        if not rows:
+            return None
+        return TemplateResponse(request, "devis/confirm_offline_invoice.html", {
+            **self.admin_site.each_context(request),
+            "title": "Facturer avec accord hors plateforme",
+            "opts": self.opts,
+            "rows": rows,
+            "action_checkbox_name": ACTION_CHECKBOX_NAME,
+        })
+
+    @admin.action(permissions=["invoice"], description="🧾 Convertir en facture et publier sur portail")
     def action_convert_to_invoice_and_publish(self, request, queryset):
-        published = 0
+        from apps.factures.admin import publish_invoice_to_portal
+
         for quote in queryset:
-            if hasattr(quote, "convert_to_invoice"):
-                invoice = quote.convert_to_invoice()
-                if self._publish_to_portal(quote, request):
-                    published += 1
-                # Publier aussi la facture si possible
-                try:
-                    from apps.factures.admin import publish_invoice_to_portal
-                    if publish_invoice_to_portal(invoice, request):
-                        published += 1
-                except Exception:
-                    pass
-        self.message_user(request, f"Devis converti. {published} document(s) publié(s) sur le portail.", level=messages.SUCCESS)
+            result = invoice_for_staff(request, quote)
+            if result is None:
+                continue
+            quote_published = self._publish_to_portal(result.quote, request)
+            invoice_published = publish_invoice_to_portal(result.invoice, request)
+            if quote_published and invoice_published:
+                self.message_user(request, f"{quote.number} et {result.invoice.number} publiés sur le portail.")
+            else:
+                missing = []
+                if not quote_published:
+                    missing.append(quote.number)
+                if not invoice_published:
+                    missing.append(result.invoice.number)
+                self.message_user(
+                    request, f"Publication sur le portail impossible pour {', '.join(missing)}.",
+                    level=messages.WARNING,
+                )
 
     @admin.action(description="📧 Envoyer le devis par email")
     def action_send_quote_email(self, request, queryset):
