@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscriptions fermées - Écosystème TUS | Trait d'Union Studio{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="closed-container">
+        <div class="closed-card">
+            <h1>Les inscriptions sont fermées</h1>
+            <p>Nous créons votre espace client avec vous, au démarrage de votre projet. Vous recevez alors vos identifiants par email.</p>
+
+            <div class="actions">
+                <a href="{% url 'account_login' %}" class="btn-back btn-main">Se connecter</a>
+                <a href="{% url 'leads:contact' %}" class="btn-back">Nous contacter</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style nonce="{{ request.csp_nonce }}">
+.auth-page {
+    min-height: 100vh;
+    background: #0a0a0f;
+    padding-top: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.closed-container {
+    padding: 2rem;
+    max-width: 480px;
+    width: 100%;
+}
+
+.closed-card {
+    background: #12121a;
+    border-radius: 24px;
+    padding: 3rem;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    text-align: center;
+}
+
+.closed-card h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #f6f7fb;
+    margin-bottom: 0.75rem;
+}
+
+.closed-card > p {
+    color: rgba(246,247,251,0.6);
+    font-size: 1rem;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.875rem 2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    color: rgba(246,247,251,0.8);
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-back.btn-main {
+    background: #0B2DFF;
+    border-color: #0B2DFF;
+    color: #f6f7fb;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.btn-back:hover {
+    background: rgba(255,255,255,0.1);
+    color: #f6f7fb;
+}
+</style>
+{% endblock %}
