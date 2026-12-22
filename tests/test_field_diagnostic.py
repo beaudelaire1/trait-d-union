@@ -16,6 +16,7 @@ from apps.diagnostic.field_scoring import (
 from apps.diagnostic.field_questions import (
     questions_for_profile, PROFILES, QUESTIONS,
 )
+from tests.otp import force_login_verified
 
 
 # ── Jeux de réponses ─────────────────────────────────────────────────
@@ -214,7 +215,7 @@ def staff_client(db, client, django_user_model):
     user = django_user_model.objects.create_user(
         username="diagstaff", password="x", email="d@test.com", is_staff=True,
     )
-    client.force_login(user)
+    force_login_verified(client, user)
     return client
 
 

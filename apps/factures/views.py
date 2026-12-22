@@ -6,7 +6,6 @@ Rationalisation : retrait de la couche expérimentale hexcore pour revenir à un
 import logging
 
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.csrf import csrf_exempt
@@ -14,12 +13,13 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.devis.invoice_actions import invoice_for_staff
 from apps.devis.models import Quote
+from core.staff_access import verified_staff_required
 from .models import Invoice
 
 logger = logging.getLogger(__name__)
 
 
-@staff_member_required
+@verified_staff_required
 @require_POST
 def create_invoice(request, quote_id: int):
     """
@@ -43,7 +43,7 @@ def create_invoice(request, quote_id: int):
     return redirect("factures:archive")
 
 
-@staff_member_required
+@verified_staff_required
 def download_invoice(request, pk: int):
     """
     Téléchargement du PDF de la facture.
@@ -64,7 +64,7 @@ def download_invoice(request, pk: int):
         raise Http404("Impossible de générer le PDF de la facture")
 
 
-@staff_member_required
+@verified_staff_required
 def archive(request):
     """
     Archive des factures.
