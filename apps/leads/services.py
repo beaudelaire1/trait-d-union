@@ -7,6 +7,8 @@ import logging
 from django.conf import settings
 from django.template.loader import render_to_string
 
+from core.services.email_rendering import html_to_text, site_base_url
+
 from .models import Lead
 
 logger = logging.getLogger(__name__)
@@ -52,72 +54,58 @@ class EmailService:
     def send_confirmation_email(lead: Lead) -> bool:
         """Send a confirmation email to the prospect with a summary of their request."""
         subject = "Merci de votre demande – Trait d'Union Studio"
-        message = (
-            f"Bonjour {lead.name},\n\n"
-            "Nous avons bien reçu votre demande concernant un projet de type "
-            f"{lead.get_project_type_display()}. Nous reviendrons vers vous rapidement pour discuter des détails.\n\n"
-            "Résumé de votre message :\n"
-            f"{lead.message}\n\n"
-            "L'équipe Trait d'Union Studio"
-        )
-        
-        # Template HTML premium TUS
         html_body = render_to_string(
             'emails/notification_generic.html',
             {
-                'headline': 'Confirmation de votre demande',
-                'intro': f"Bonjour {lead.name},\n\nNous avons bien reçu votre demande concernant un projet de type {lead.get_project_type_display()}. Notre équipe reviendra vers vous dans les plus brefs délais.",
+                'headline': 'Votre demande est bien arrivée',
+                'preheader': 'Nous revenons vers vous rapidement pour parler de votre projet.',
+                'greeting': f"Bonjour {lead.name},",
+                'intro': (
+                    "Merci de nous avoir contactés. Notre équipe reviendra vers vous "
+                    "dans les plus brefs délais."
+                ),
                 'rows': [
                     {'label': 'Type de projet', 'value': lead.get_project_type_display()},
                     {'label': 'Budget estimé', 'value': lead.get_budget_display() or 'Non spécifié'},
                 ],
-                'action_url': getattr(settings, 'SITE_URL', 'https://traitdunion.studio'),
+                'quote_label': 'Votre message',
+                'quote': lead.message,
+                'action_url': site_base_url(),
                 'action_label': 'Visiter notre site',
             },
         )
-        
+        message = html_to_text(html_body)
+
         return _send_email(lead.email, subject, message, html_body)
 
     @staticmethod
     def send_admin_notification(lead: Lead) -> bool:
         """Notify the site administrator of a new lead."""
-        subject = f'🔔 Nouveau lead : {lead.name}'
-        message = (
-            f"Nom : {lead.name}\n"
-            f"Email : {lead.email}\n"
-            f"Type de projet : {lead.get_project_type_display()}\n"
-            f"Budget : {lead.get_budget_display() or 'Non spécifié'}\n"
-            f"Message :\n{lead.message}\n"
-            f"URL existante : {lead.existing_url or '—'}\n"
-            f"IP : {lead.ip_address or '—'}\n"
-        )
-        
-        # Template HTML premium TUS pour l'admin
-        branding = getattr(settings, 'INVOICE_BRANDING', {})
-        site_url = getattr(settings, 'SITE_URL', 'https://traitdunion.studio').rstrip('/')
-        
+        subject = f'Nouveau lead : {lead.name}'
+
         html_body = render_to_string(
             'emails/notification_generic.html',
             {
-                'brand': branding.get('name', "Trait d'Union Studio"),
-                'headline': '🔔 Nouveau contact reçu',
-                'title': 'Notification Admin',
-                'intro': "Un nouveau prospect vient de vous contacter via le formulaire du site.",
+                'headline': 'Nouveau contact reçu',
+                'preheader': lead.message,
+                'intro': "Un prospect vient de vous contacter via le formulaire du site.",
                 'rows': [
                     {'label': 'Nom', 'value': lead.name},
                     {'label': 'Email', 'value': lead.email},
                     {'label': 'Type de projet', 'value': lead.get_project_type_display()},
                     {'label': 'Budget', 'value': lead.get_budget_display() or 'Non spécifié'},
-                    {'label': 'Message', 'value': lead.message[:200] + '...' if len(lead.message) > 200 else lead.message},
-                    {'label': 'URL existante', 'value': lead.existing_url or '—'},
+                    {'label': 'Site existant', 'value': lead.existing_url or '—'},
                     {'label': 'IP', 'value': lead.ip_address or '—'},
                 ],
-                'action_url': f"{site_url}/tus-gestion-secure/leads/lead/{lead.pk}/change/",
-                'action_label': 'Voir dans l\'admin',
+                'quote_label': 'Message',
+                'quote': lead.message,
+                'action_url': f"{site_base_url()}/tus-gestion-secure/leads/lead/{lead.pk}/change/",
+                'action_label': "Voir dans l'admin",
                 'reference': f"LEAD-{lead.pk}",
             },
         )
-        
+        message = html_to_text(html_body)
+
         # Utiliser ADMIN_EMAIL ou TASK_NOTIFICATION_EMAIL
         admin_email = (
             os.environ.get('TASK_NOTIFICATION_EMAIL') or

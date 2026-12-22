@@ -148,73 +148,37 @@ def notify_milestone_completed(sender, instance, created, **kwargs):
 def _send_milestone_email(profile, project, milestone):
     """Send milestone completion email to client (best-effort)."""
     from django.conf import settings
+    from django.template.loader import render_to_string
 
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    if 'localhost' in site_url or '127.0.0.1' in site_url:
-        site_url = 'https://traitdunion.studio'
+    from core.services.email_rendering import html_to_text, site_base_url
 
     user = profile.user
-    first_name = user.first_name or profile.full_name.split()[0] if profile.full_name else 'Bonjour'
+    first_name = user.first_name or (profile.full_name or '').partition(' ')[0]
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
-    project_url = f"{site_url}/ecosysteme-tus/projets/{project.pk}/"
 
     # Count progress
     total = project.milestones.count()
     done = project.milestones.filter(status='completed').count()
     pct = int((done / total) * 100) if total > 0 else 0
 
-    subject = f"✅ Jalon terminé — {project.name}"
+    subject = f"Jalon terminé — {project.name}"
 
-    html = f"""<!DOCTYPE html>
-<html><head><meta charset="utf-8"></head>
-<body style="margin:0;padding:0;background:#07080A;font-family:'Segoe UI',Roboto,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#07080A;padding:40px 20px;">
-<tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="background:#0D1016;border:1px solid rgba(246,247,251,0.08);border-radius:16px;overflow:hidden;">
-  <tr><td style="height:4px;background:linear-gradient(135deg,#0B2DFF,#22C55E);"></td></tr>
-  <tr><td style="padding:32px 40px 16px;text-align:center;">
-    <span style="font-size:1.4rem;font-weight:700;color:#F6F7FB;">Trait d'Union Studio</span>
-  </td></tr>
-  <tr><td style="padding:0 40px 24px;text-align:center;">
-    <div style="display:inline-block;width:64px;height:64px;line-height:64px;font-size:2rem;background:rgba(34,197,94,0.12);border-radius:50%;">✅</div>
-    <h1 style="margin:16px 0 0;font-size:1.4rem;font-weight:700;color:#F6F7FB;">Jalon terminé</h1>
-    <p style="margin:8px 0 0;font-size:0.95rem;color:rgba(246,247,251,0.7);">
-      {first_name}, votre projet <strong style="color:#4D6FFF;">{project.name}</strong> avance.
-    </p>
-  </td></tr>
-  <tr><td style="padding:0 40px 24px;">
-    <table width="100%" style="background:#111827;border:1px solid rgba(34,197,94,0.25);border-radius:12px;">
-      <tr><td style="padding:20px 24px;">
-        <p style="margin:0 0 8px;font-size:0.8rem;color:rgba(246,247,251,0.5);text-transform:uppercase;letter-spacing:0.1em;">Jalon complété</p>
-        <p style="margin:0;font-size:1.1rem;font-weight:600;color:#F6F7FB;">{milestone.title}</p>
-        <div style="margin-top:16px;background:rgba(246,247,251,0.05);border-radius:8px;height:8px;overflow:hidden;">
-          <div style="width:{pct}%;height:100%;background:linear-gradient(90deg,#0B2DFF,#22C55E);border-radius:8px;"></div>
-        </div>
-        <p style="margin:8px 0 0;font-size:0.85rem;color:rgba(246,247,251,0.5);">{done}/{total} jalons — {pct}%</p>
-      </td></tr>
-    </table>
-  </td></tr>
-  <tr><td style="padding:0 40px 32px;text-align:center;">
-    <a href="{project_url}" style="display:inline-block;background:linear-gradient(135deg,#0B2DFF,#22C55E);color:#fff;text-decoration:none;padding:14px 40px;border-radius:8px;font-weight:700;font-size:0.95rem;">
-      Voir mon projet →
-    </a>
-  </td></tr>
-  <tr><td style="padding:24px 40px;border-top:1px solid rgba(246,247,251,0.08);text-align:center;">
-    <p style="margin:0;font-size:0.78rem;color:rgba(246,247,251,0.35);">
-      Trait d'Union Studio · Guyane<br>
-      <a href="mailto:contact@traitdunion.studio" style="color:#4D6FFF;text-decoration:none;">contact@traitdunion.studio</a>
-    </p>
-  </td></tr>
-</table>
-</td></tr></table>
-</body></html>"""
+    html = render_to_string('emails/milestone_completed.html', {
+        'first_name': first_name,
+        'project_name': project.name,
+        'milestone_title': milestone.title,
+        'done': done,
+        'total': total,
+        'pct': pct,
+        'project_url': f"{site_base_url()}/ecosysteme-tus/projets/{project.pk}/",
+    })
 
     try:
         from core.services.email_backends import brevo_service
         if brevo_service.is_configured():
             brevo_service.send_email(
                 to_email=user.email,
-                to_name=first_name,
+                to_name=first_name or None,
                 subject=subject,
                 html_content=html,
                 from_email=from_email,
@@ -227,6 +191,6 @@ def _send_milestone_email(profile, project, milestone):
         logger.warning("Brevo indisponible pour notif jalon: %s", exc)
 
     from django.core.mail import EmailMultiAlternatives
-    msg = EmailMultiAlternatives(subject, f"Jalon terminé: {milestone.title}", from_email, [user.email])
+    msg = EmailMultiAlternatives(subject, html_to_text(html), from_email, [user.email])
     msg.attach_alternative(html, "text/html")
     msg.send(fail_silently=True)

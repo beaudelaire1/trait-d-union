@@ -1,0 +1,12 @@
+{% extends "emails/base.html" %}
+{% block title %}Votre code de confirmation{% endblock %}
+{% block preheader %}Votre code pour le devis {{ quote_number }} : {{ code }}. Il expire dans 30 minutes.{% endblock %}
+{% block content %}
+<h1>Votre code de confirmation</h1>
+<p>Bonjour{% if client_name %} {{ client_name }}{% endif %},</p>
+<p>Voici votre code pour valider le devis <strong style="white-space:nowrap;">{{ quote_number }}</strong>&nbsp;:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-collapse:separate;"><tr><td class="em-panel em-strong" align="center" bgcolor="#F1F3FA" style="padding:20px 12px;background-color:#F1F3FA;border-radius:8px;font-family:'Courier New',Courier,monospace;font-size:34px;line-height:40px;font-weight:700;letter-spacing:8px;color:#07080A;">{{ code }}</td></tr></table>
+<p>Ce code expire dans <strong>30&nbsp;minutes</strong>.</p>
+{% include "emails/partials/button.html" with url=code_url label="Saisir le code" only %}
+<p class="em-muted">Si vous n'avez pas demandé ce code, ignorez cet email&nbsp;: le devis ne sera pas validé.</p>
+{% endblock %}

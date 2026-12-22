@@ -4,19 +4,19 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render, get_object_or_404
-from django.template.loader import render_to_string
 from django.urls import reverse, NoReverseMatch
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.generic import CreateView, ListView, DetailView
 from django.views import View
+
+from core.services.email_rendering import html_to_text, render_composed_email
 
 from .email_models import BulkEmailRecipient, EmailComposition, EmailTemplate
 from .email_forms import EmailCompositionForm
@@ -78,16 +78,7 @@ class EmailComposeView(LoginRequiredMixin, StaffRequiredMixin, CreateView):
         try:
             from core.services.email_backends import brevo_service, send_simple_email
             
-            # Build HTML with premium template
-            branding = getattr(settings, 'INVOICE_BRANDING', {})
-            site_url = getattr(settings, 'SITE_URL', 'https://traitdunion.studio').rstrip('/')
-            
-            html_body = render_to_string('emails/modele_email_premium.html', {
-                'subject': email_composition.subject,
-                'body_content': email_composition.body_html,
-                'branding': branding,
-                'site_url': site_url,
-            })
+            html_body = render_composed_email(email_composition.subject, email_composition.body_html)
             
             # Send to each recipient
             to_list = email_composition.get_to_list()
@@ -135,7 +126,7 @@ class EmailComposeView(LoginRequiredMixin, StaffRequiredMixin, CreateView):
                     result = send_simple_email(
                         to_email=recipient,
                         subject=email_composition.subject,
-                        text_body=email_composition.body_html,
+                        text_body=html_to_text(html_body),
                         html_body=html_body,
                         bcc=bcc_list if recipient == to_list[0] else None,
                     )
@@ -210,15 +201,7 @@ class SendEmailView(View):
         try:
             from core.services.email_backends import send_transactional_email
             
-            branding = getattr(settings, 'INVOICE_BRANDING', {})
-            site_url = getattr(settings, 'SITE_URL', 'https://traitdunion.studio').rstrip('/')
-            
-            html_body = render_to_string('emails/modele_email_premium.html', {
-                'subject': email_obj.subject,
-                'body_content': email_obj.body_html,
-                'branding': branding,
-                'site_url': site_url,
-            })
+            html_body = render_composed_email(email_obj.subject, email_obj.body_html)
             
             to_list = email_obj.get_to_list()
             success = True
@@ -298,15 +281,7 @@ class BulkEmailView(View):
             return redirect('admin_emails:bulk_email')
         
         # Préparer le HTML avec le template premium
-        branding = getattr(settings, 'INVOICE_BRANDING', {})
-        site_url = getattr(settings, 'SITE_URL', 'https://traitdunion.studio').rstrip('/')
-        
-        html_body = render_to_string('emails/modele_email_premium.html', {
-            'subject': subject,
-            'body_content': body_html,
-            'branding': branding,
-            'site_url': site_url,
-        })
+        html_body = render_composed_email(subject, body_html)
         
         # Enregistrer l'envoi et ses destinataires, puis l'exécuter en arrière-plan
         with transaction.atomic():

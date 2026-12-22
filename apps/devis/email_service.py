@@ -5,7 +5,7 @@ Ce module gère l'envoi des emails transactionnels liés aux devis :
 - Envoi du devis au client (avec PDF en pièce jointe)
 - Envoi du code OTP pour la validation
 
-Utilise Brevo (ex-Sendinblue) si configuré, sinon fallback Django EmailMessage.
+Utilise Brevo (ex-Sendinblue) si configuré, sinon le backend d'email de Django.
 """
 from __future__ import annotations
 
@@ -13,9 +13,10 @@ import logging
 from typing import Optional
 
 from django.conf import settings
-from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 from django.urls import reverse
+
+from core.services.email_rendering import build_html_message, site_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +42,7 @@ def _base_url(request=None) -> str:
     Toujours utiliser SITE_URL pour éviter les liens localhost
     derrière un reverse-proxy (Render, Nginx, etc.).
     """
-    url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    # Sécurité : ne jamais envoyer un lien localhost/127.0.0.1 par email
-    if 'localhost' in url or '127.0.0.1' in url or '0.0.0.0' in url:
-        logger.warning(f"SITE_URL contient localhost ({url!r}), fallback sur https://traitdunion.studio")
-        url = 'https://traitdunion.studio'
-    return url
+    return site_base_url()
 
 
 def _send_via_brevo(
@@ -89,18 +85,13 @@ def _send_via_django(
     attachments: Optional[list[dict]] = None,
 ) -> None:
     """Envoie un email via Django EmailMessage (fallback)."""
-    email = EmailMessage(
+    email = build_html_message(
         subject=subject,
-        body=html_body,
+        html=html_body,
         from_email=from_email or getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio'),
-        to=[recipient]
+        to=[recipient],
+        attachments=[{'mime_type': 'application/pdf', **att} for att in attachments or []],
     )
-    email.content_subtype = 'html'
-    
-    if attachments:
-        for att in attachments:
-            email.attach(att['name'], att['content'], att.get('mime_type', 'application/pdf'))
-    
     email.send(fail_silently=False)
     logger.info(f"Email envoyé via Django à {recipient}")
 
@@ -161,12 +152,11 @@ def send_quote_email(quote, request=None, *, to_email: Optional[str] = None) -> 
     company_name = branding.get('name', "Trait d'Union Studio")
     subject = f"Votre devis {quote.number} — {company_name}"
 
-    # HTML ONLY: aucune notification en texte (exigence projet)
     html_body = render_to_string(
         'emails/modele_quote.html',
         {
             'quote': quote,
-            'client_name': client_name or 'Bonjour',
+            'client_name': client_name,
             'company_name': company_name,
             'pdf_url': pdf_url,
             'validation_url': validation_url,
@@ -275,24 +265,13 @@ def send_quote_validation_code(quote, validation, request=None, *, to_email: Opt
     from_name = getattr(settings, 'DEFAULT_FROM_NAME', "Trait d'Union Studio")
     client_name = getattr(client, 'full_name', '') if client else ''
 
-    # Le template générique attend : headline, message, details, cta_url, cta_text
     html_body = render_to_string(
-        'emails/notification_generic.html',
+        'emails/quote_validation_code.html',
         {
-            'headline': 'Code de confirmation',
-            'message': (
-                f"Bonjour {client_name or ''},<br><br>"
-                f"Votre code de confirmation pour valider le devis <strong>{quote.number}</strong> est :<br><br>"
-                f"<div style='text-align:center; font-size: 32px; font-weight: bold; letter-spacing: 8px; "
-                f"background: rgba(11, 45, 255, 0.1); padding: 20px; border-radius: 12px; margin: 20px 0;'>"
-                f"{validation.code}</div>"
-                f"<br>Ce code expire dans <strong>30 minutes</strong>."
-            ),
-            'details': [
-                {'label': 'Devis', 'value': quote.number},
-            ],
-            'cta_url': code_url,
-            'cta_text': 'Saisir le code',
+            'client_name': client_name,
+            'quote_number': quote.number,
+            'code': validation.code,
+            'code_url': code_url,
         },
     )
 

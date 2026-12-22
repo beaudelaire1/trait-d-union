@@ -124,7 +124,7 @@ class SimulatorReportService:
         Accepte des ``pdf_bytes`` déjà générés pour éviter un double rendu
         lorsqu'un téléchargement direct a été effectué.
         """
-        from django.core.mail import EmailMultiAlternatives
+        from core.services.email_rendering import build_html_message, site_base_url
 
         if pdf_bytes is None:
             pdf_bytes = cls.generate_pdf(report, charts=charts)
@@ -132,25 +132,26 @@ class SimulatorReportService:
         context = {
             'report': report,
             'tool_name': report.tool_name,
-            'site_url': getattr(settings, 'SITE_URL', 'https://traitdunion.studio'),
+            'site_url': site_base_url(),
         }
         html_body = render_to_string('emails/simulateur_report.html', context)
-        text_body = render_to_string('emails/simulateur_report.txt', context)
 
         subject = f"Votre rapport : {report.tool_name}"
         from_email = getattr(
             settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio'
         )
 
-        msg = EmailMultiAlternatives(
+        msg = build_html_message(
             subject=subject,
-            body=text_body,
+            html=html_body,
             from_email=from_email,
             to=[report.email],
+            attachments=[{
+                'name': f"rapport_{report.tool_slug}.pdf",
+                'content': pdf_bytes,
+                'mime_type': 'application/pdf',
+            }],
         )
-        msg.attach_alternative(html_body, 'text/html')
-        filename = f"rapport_{report.tool_slug}.pdf"
-        msg.attach(filename, pdf_bytes, 'application/pdf')
 
         try:
             msg.send(fail_silently=False)
@@ -171,21 +172,22 @@ class SimulatorReportService:
         try:
             admin_email = getattr(settings, 'ADMIN_EMAIL', None)
             if admin_email:
-                from django.core.mail import send_mail
-
-                send_mail(
+                admin_html = render_to_string('emails/notification_generic.html', {
+                    'headline': 'Nouveau rapport demandé',
+                    'message': f"Un visiteur a demandé le rapport « {report.tool_name} ».",
+                    'details': [
+                        {'label': 'Email', 'value': report.email},
+                        {'label': 'Nom', 'value': report.name or '—'},
+                        {'label': 'Entreprise', 'value': report.company or '—'},
+                        {'label': 'Outil', 'value': report.tool_name},
+                        {'label': 'IP', 'value': report.ip_address or '—'},
+                    ],
+                })
+                build_html_message(
                     subject=f"[Lead simulateur] {report.tool_name} – {report.email}",
-                    message=(
-                        f"Nouveau rapport demandé\n\n"
-                        f"Email : {report.email}\n"
-                        f"Nom : {report.name or '—'}\n"
-                        f"Entreprise : {report.company or '—'}\n"
-                        f"Outil : {report.tool_name}\n"
-                        f"IP : {report.ip_address or '—'}\n"
-                    ),
+                    html=admin_html,
                     from_email=from_email,
-                    recipient_list=[admin_email],
-                    fail_silently=True,
-                )
+                    to=[admin_email],
+                ).send(fail_silently=True)
         except Exception:
             logger.exception("Échec notification admin lead simulateur")

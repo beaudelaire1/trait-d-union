@@ -1,9 +1,10 @@
 """Email service for payment confirmations."""
 import logging
 
-from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.conf import settings
+
+from .email_rendering import build_html_message, site_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -25,28 +26,17 @@ def send_quote_deposit_confirmation_email(quote):
             'quote': quote,
             'client_name': quote.client.full_name,
             'quote_number': quote.number,
-            'site_url': settings.SITE_URL,
+            'site_url': site_base_url(),
         }
         
         html_content = render_to_string('emails/quote_deposit_confirmation.html', context)
-        text_content = f"""
-Bonjour {quote.client.full_name},
 
-Nous avons bien reçu votre paiement d'acompte pour le devis {quote.number}.
-
-Votre projet démarre ! Nous vous tiendrons informé de l'avancement.
-
-Cordialement,
-L'équipe Trait d'Union Studio
-        """
-        
-        email = EmailMultiAlternatives(
+        email = build_html_message(
             subject=f'Paiement reçu - Devis {quote.number}',
-            body=text_content,
+            html=html_content,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[quote.client.email],
         )
-        email.attach_alternative(html_content, "text/html")
         email.send()
         
         return True
@@ -77,37 +67,22 @@ def send_invoice_payment_confirmation_email(invoice, is_partial=False):
             'invoice_number': invoice.number,
             'amount': invoice.amount_paid,
             'remaining_balance': remaining_balance,
-            'site_url': settings.SITE_URL,
+            'site_url': site_base_url(),
         }
         
         html_content = render_to_string('emails/invoice_payment_confirmation.html', context)
         
         if is_partial:
             subject = f'Paiement partiel reçu - Facture {invoice.number}'
-            text_content = (
-                f"Bonjour {client_name},\n\n"
-                f"Nous avons bien reçu votre paiement partiel de {invoice.amount_paid}€ "
-                f"pour la facture {invoice.number}.\n"
-                f"Solde restant : {remaining_balance}€\n\n"
-                f"Cordialement,\nL'équipe Trait d'Union Studio"
-            )
         else:
             subject = f'Paiement reçu - Facture {invoice.number}'
-            text_content = (
-                f"Bonjour {client_name},\n\n"
-                f"Nous avons bien reçu votre paiement de {invoice.amount_paid}€ "
-                f"pour la facture {invoice.number}.\n"
-                f"Votre facture est soldée. Merci pour votre confiance !\n\n"
-                f"Cordialement,\nL'équipe Trait d'Union Studio"
-            )
-        
-        email = EmailMultiAlternatives(
+
+        email = build_html_message(
             subject=subject,
-            body=text_content,
+            html=html_content,
             from_email=settings.DEFAULT_FROM_EMAIL,
             to=[client_email],
         )
-        email.attach_alternative(html_content, "text/html")
         email.send()
         
         return True

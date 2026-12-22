@@ -14,6 +14,9 @@ import logging
 
 from django.conf import settings
 from django.core.mail.backends.base import BaseEmailBackend
+from django.utils.html import escape
+
+from .email_rendering import html_to_text
 
 logger = logging.getLogger(__name__)
 
@@ -73,10 +76,11 @@ class BrevoEmailBackend(BaseEmailBackend):
         # Si content_subtype est html, le body est du HTML
         if getattr(message, 'content_subtype', 'plain') == 'html':
             html_content = message.body
+            text_content = html_to_text(html_content)
 
         # Fallback : envelopper le texte brut en HTML minimal
         if not html_content:
-            html_content = f"<pre style='font-family:sans-serif;white-space:pre-wrap;'>{text_content}</pre>"
+            html_content = f"<pre style='font-family:sans-serif;white-space:pre-wrap;'>{escape(text_content)}</pre>"
 
         # Destinataires
         to_list = [
@@ -102,6 +106,7 @@ class BrevoEmailBackend(BaseEmailBackend):
             ),
             subject=message.subject,
             html_content=html_content,
+            text_content=text_content or html_to_text(html_content),
         )
 
         # BCC

@@ -1,0 +1,6 @@
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Une création de compte a été demandée avec l'adresse {{ email }}, mais un compte Trait d'Union Studio existe déjà. Si vous avez oublié votre mot de passe, choisissez-en un nouveau :
+
+{{ password_reset_url }}
+
+Si ce n'est pas vous, ignorez simplement cet email : votre compte reste inchangé.{% endautoescape %}{% endblock content %}

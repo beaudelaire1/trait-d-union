@@ -1,0 +1,13 @@
+{% extends "emails/base.html" %}
+{% load email_ui %}
+{% block title %}Aucun compte à cette adresse{% endblock %}
+{% block preheader %}Une réinitialisation de mot de passe a été demandée pour votre adresse.{% endblock %}
+{% block content %}
+{% email_brand as brand %}
+<h1>Aucun compte à cette adresse</h1>
+<p>Bonjour,</p>
+<p>Une réinitialisation de mot de passe a été demandée pour <strong>{{ email }}</strong>, mais aucun compte Trait d'Union Studio n'est associé à cette adresse.</p>
+<p>Si la demande vient de vous, réessayez avec l'adresse à laquelle vous recevez nos emails, ou écrivez-nous.</p>
+{% with contact_url=brand.site_url|add:"/contact/" %}{% include "emails/partials/button.html" with url=contact_url label="Nous contacter" only %}{% endwith %}
+<p class="em-muted">Si ce n'est pas vous, ignorez simplement cet email.</p>
+{% endblock %}

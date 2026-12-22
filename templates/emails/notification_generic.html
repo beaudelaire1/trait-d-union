@@ -1,169 +1,31 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ headline }}</title>
-    <style>
-        /* Charte Graphique TUS */
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #07080A;
-            background-color: #07080A;
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-            background-color: #0D1016;
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid rgba(246, 247, 251, 0.1);
-        }
-        .header {
-            background: linear-gradient(135deg, #07080A 0%, #0D1016 100%);
-            padding: 40px 30px;
-            text-align: center;
-            border-bottom: 1px solid rgba(246, 247, 251, 0.1);
-        }
-        .header h1 {
-            color: #F6F7FB;
-            margin: 0;
-            font-size: 24px;
-            font-weight: 600;
-            font-family: 'Space Grotesk', sans-serif;
-        }
-        .logo {
-            margin-bottom: 20px;
-        }
-        .logo span {
-            color: #F6F7FB;
-            font-size: 28px;
-            font-weight: 700;
-            font-family: 'Space Grotesk', sans-serif;
-            letter-spacing: -0.02em;
-        }
-        .logo .highlight {
-            color: #0B2DFF;
-        }
-        .content {
-            padding: 40px 30px;
-            background-color: #0D1016;
-        }
-        .message {
-            font-size: 16px;
-            color: rgba(246, 247, 251, 0.7);
-            margin-bottom: 30px;
-        }
-        .details {
-            background-color: rgba(246, 247, 251, 0.03);
-            border: 1px solid rgba(246, 247, 251, 0.1);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 30px;
-        }
-        .detail-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid rgba(246, 247, 251, 0.05);
-        }
-        .detail-item:last-child {
-            border-bottom: none;
-        }
-        .detail-label {
-            font-weight: 500;
-            color: rgba(246, 247, 251, 0.5);
-        }
-        .detail-value {
-            font-weight: 600;
-            color: #F6F7FB;
-        }
-        .cta-button {
-            display: inline-block;
-            background: linear-gradient(135deg, #0B2DFF 0%, #2D5BFF 100%);
-            color: #ffffff !important;
-            text-decoration: none;
-            padding: 16px 32px;
-            border-radius: 12px;
-            font-weight: 600;
-            text-align: center;
-            transition: all 0.2s ease;
-        }
-        .cta-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 40px rgba(11, 45, 255, 0.3);
-        }
-        .cta-success {
-            background: linear-gradient(135deg, #22C55E 0%, #4ADE80 100%);
-        }
-        .footer {
-            background-color: #07080A;
-            padding: 30px;
-            text-align: center;
-            border-top: 1px solid rgba(246, 247, 251, 0.1);
-        }
-        .footer p {
-            color: rgba(246, 247, 251, 0.4);
-            margin: 5px 0;
-            font-size: 13px;
-        }
-        .footer a {
-            color: #0B2DFF;
-            text-decoration: none;
-        }
-        .footer a:hover {
-            color: #22C55E;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <!-- Logo TUS texte stylisé -->
-            <div class="logo" style="margin-bottom: 24px; text-align: center;">
-                <div style="font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 700; color: #F6F7FB; letter-spacing: 1px;">TRAIT D'UNION</div>
-                <div style="width: 160px; height: 4px; margin: 8px auto; background: linear-gradient(90deg, #0B2DFF, #2D5BFF, #F6F7FB); border-radius: 2px;"></div>
-                <div style="font-family: 'Space Grotesk', Arial, sans-serif; font-size: 14px; font-weight: 600; color: rgba(246,247,251,0.8); letter-spacing: 4px;">STUDIO</div>
-            </div>
-            <h1>{{ headline }}</h1>
-        </div>
-        
-        <div class="content">
-            {% if message %}
-            <div class="message">{{ message|safe }}</div>
-            {% endif %}
-            
-            {% if details %}
-            <div class="details">
-                {% for detail in details %}
-                <div class="detail-item">
-                    <span class="detail-label">{{ detail.label }}</span>
-                    <span class="detail-value">{{ detail.value }}</span>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-            
-            {% if cta_url %}
-            <div style="text-align: center;">
-                <a href="{{ cta_url }}" class="cta-button">{{ cta_text|default:"Voir les détails" }}</a>
-            </div>
-            {% endif %}
-        </div>
-        
-        <div class="footer">
-            <p style="margin: 0 0 8px 0;"><strong>Trait d'Union Studio</strong></p>
-            <p style="margin: 0 0 8px 0;">Architecture Digitale</p>
-            <p style="margin: 0 0 8px 0; color: rgba(246, 247, 251, 0.5);">258 Av Justin Catayée, Rte de la Madeleine<br>97300 Cayenne, Guyane</p>
-            <p style="margin: 15px 0 0 0;">
-                <a href="https://traitdunion.studio">traitdunion.studio</a> ·
-                <a href="mailto:contact@traitdunion.studio">contact@traitdunion.studio</a>
-            </p>
-            <p style="margin-top: 20px; font-size: 11px;">© 2026 Trait d'Union Studio. Tous droits réservés.</p>
-        </div>
-    </div>
-</body>
-</html>
+{% extends "emails/base.html" %}
+{% comment %}
+Notification courte, surtout pour l'équipe.
+  headline               titre
+  greeting               « Bonjour Marie, » (facultatif)
+  message (ou intro)     texte brut, échappé ; les retours à la ligne sont gardés
+  details (ou rows)      liste de {label, value}
+  quote_label, quote     texte écrit par un visiteur, cité en entier
+  cta_url, cta_text      (ou action_url, action_label) bouton
+  reference              repère interne
+{% endcomment %}
+{% block title %}{{ headline }}{% endblock %}
+{% block preheader %}{% firstof preheader message intro %}{% endblock %}
+{% block content %}
+<h1>{{ headline }}</h1>
+{% if greeting %}<p>{{ greeting }}</p>{% endif %}
+{% if message %}<p>{{ message|linebreaksbr }}</p>{% elif intro %}<p>{{ intro|linebreaksbr }}</p>{% endif %}
+{% if details or rows %}
+<table role="presentation" class="em-rows" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+{% for row in details %}{% include "emails/partials/row.html" with label=row.label value=row.value only %}{% endfor %}
+{% for row in rows %}{% include "emails/partials/row.html" with label=row.label value=row.value only %}{% endfor %}
+</table>
+{% endif %}
+{% if quote %}
+{% if quote_label %}<p style="margin-bottom:8px;"><strong>{{ quote_label }}</strong></p>{% endif %}
+{% include "emails/partials/panel.html" with text=quote only %}
+{% endif %}
+{% if cta_url %}{% include "emails/partials/button.html" with url=cta_url label=cta_text|default:"Voir les détails" only %}
+{% elif action_url %}{% include "emails/partials/button.html" with url=action_url label=action_label|default:"Voir les détails" only %}{% endif %}
+{% if reference %}<p class="em-muted">Référence&nbsp;: {{ reference }}</p>{% endif %}
+{% endblock %}

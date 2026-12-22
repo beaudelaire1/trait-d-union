@@ -1,266 +1,30 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Facture {{ invoice.number }} - Trait d'Union Studio</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; background-color: #07080A; -webkit-font-smoothing: antialiased;">
-    
-    <!-- Container principal -->
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background-color: #07080A;">
-        <tr>
-            <td style="padding: 40px 20px;">
-                
-                <!-- Card principale -->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="600" style="margin: 0 auto; background: linear-gradient(135deg, #0f1114 0%, #1a1d24 100%); border-radius: 16px; border: 1px solid rgba(246, 247, 251, 0.1); overflow: hidden;">
-                    
-                    <!-- Header avec barre bleue TUS -->
-                    <tr>
-                        <td style="height: 4px; background: linear-gradient(90deg, #0B2DFF 0%, #2D5BFF 50%, #0B2DFF 100%);"></td>
-                    </tr>
-                    
-                    <!-- Logo TUS -->
-                    <tr>
-                        <td style="padding: 40px 40px 24px 40px; text-align: center;">
-                            <!-- Logo texte stylisé (compatible tous clients email) -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto;">
-                                <tr>
-                                    <td style="text-align: center;">
-                                        <span style="font-family: 'Space Grotesk', Arial, sans-serif; font-size: 28px; font-weight: 700; color: #F6F7FB; letter-spacing: 1px;">TRAIT D'UNION</span>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding-top: 8px;">
-                                        <!-- Barre gradient -->
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="160" style="margin: 0 auto;">
-                                            <tr>
-                                                <td width="80" style="height: 4px; background: #0B2DFF; border-radius: 2px 0 0 2px;"></td>
-                                                <td width="80" style="height: 4px; background: linear-gradient(90deg, #2D5BFF, #F6F7FB); border-radius: 0 2px 2px 0;"></td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="padding-top: 8px; text-align: center;">
-                                        <span style="font-family: 'Space Grotesk', Arial, sans-serif; font-size: 14px; font-weight: 600; color: rgba(246,247,251,0.8); letter-spacing: 4px;">STUDIO</span>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    
-                    <!-- Titre Facture -->
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px; text-align: center;">
-                            <h2 style="margin: 0; font-size: 22px; font-weight: 600; color: #0B2DFF;">
-                                📄 Facture
-                            </h2>
-                            <p style="margin: 12px 0 0 0; font-size: 14px; color: rgba(246, 247, 251, 0.6);">
-                                Référence : <strong style="color: #F6F7FB;">{{ invoice.number }}</strong>
-                            </p>
-                        </td>
-                    </tr>
-                    
-                    <!-- Message de salutation -->
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px;">
-                            <p style="margin: 0 0 16px 0; line-height: 1.8; color: rgba(246, 247, 251, 0.85); font-size: 15px;">
-                                Bonjour{% if client_name %} <strong style="color: #F6F7FB;">{{ client_name }}</strong>{% endif %},
-                            </p>
-                            <p style="margin: 0; line-height: 1.8; color: rgba(246, 247, 251, 0.85); font-size: 15px;">
-                                Veuillez trouver ci-joint le détail de votre facture.
-                            </p>
-                        </td>
-                    </tr>
-                    
-                    <!-- Infos Facture -->
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: rgba(246, 247, 251, 0.03); border-radius: 12px; border: 1px solid rgba(246, 247, 251, 0.08);">
-                                <tr>
-                                    <td style="padding: 20px;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.6); font-size: 13px;">Date d'émission</td>
-                                                <td style="padding: 8px 0; color: #F6F7FB; font-size: 13px; text-align: right; font-weight: 500;">{{ invoice.issue_date|date:"d/m/Y" }}</td>
-                                            </tr>
-                                            {% if invoice.due_date %}
-                                            <tr>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.6); font-size: 13px;">Date d'échéance</td>
-                                                <td style="padding: 8px 0; color: #F6F7FB; font-size: 13px; text-align: right; font-weight: 500;">{{ invoice.due_date|date:"d/m/Y" }}</td>
-                                            </tr>
-                                            {% endif %}
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    
-                    <!-- Détail des prestations -->
-                    {% if invoice.items %}
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: rgba(246, 247, 251, 0.03); border-radius: 12px; border: 1px solid rgba(246, 247, 251, 0.08);">
-                                <tr>
-                                    <td style="padding: 24px;">
-                                        <p style="margin: 0 0 16px 0; font-size: 14px; font-weight: 600; color: #F6F7FB; text-transform: uppercase; letter-spacing: 1px;">Détail des prestations</p>
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.5); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Description</td>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.5); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; text-align: center; width: 50px;">Qté</td>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.5); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 80px;">P.U.</td>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.5); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; text-align: right; width: 80px;">Total</td>
-                                            </tr>
-                                            {% for item in invoice.items %}
-                                            <tr>
-                                                <td style="padding: 12px 0; color: rgba(246, 247, 251, 0.85); font-size: 14px; border-bottom: 1px solid rgba(246, 247, 251, 0.05);">{{ item.description }}</td>
-                                                <td style="padding: 12px 0; color: rgba(246, 247, 251, 0.6); font-size: 14px; text-align: center; border-bottom: 1px solid rgba(246, 247, 251, 0.05);">{{ item.quantity }}</td>
-                                                <td style="padding: 12px 0; color: #F6F7FB; font-size: 14px; text-align: right; border-bottom: 1px solid rgba(246, 247, 251, 0.05);">{{ item.unit_price|floatformat:2 }} €</td>
-                                                <td style="padding: 12px 0; color: #F6F7FB; font-size: 14px; text-align: right; font-weight: 500; border-bottom: 1px solid rgba(246, 247, 251, 0.05);">{{ item.total_ht|floatformat:2 }} €</td>
-                                            </tr>
-                                            {% endfor %}
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    {% endif %}
-                    
-                    <!-- Totaux -->
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: rgba(11, 45, 255, 0.05); border-radius: 12px; border: 1px solid rgba(11, 45, 255, 0.2);">
-                                <tr>
-                                    <td style="padding: 24px;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                            <tr>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.6); font-size: 14px;">Total HT</td>
-                                                <td style="padding: 8px 0; color: #F6F7FB; font-size: 14px; text-align: right; font-weight: 500;">{{ invoice.total_ht|floatformat:2 }} €</td>
-                                            </tr>
-                                            <tr>
-                                                <td style="padding: 8px 0; color: rgba(246, 247, 251, 0.6); font-size: 14px;">TVA</td>
-                                                <td style="padding: 8px 0; color: #F6F7FB; font-size: 14px; text-align: right; font-weight: 500;">{{ invoice.tva|floatformat:2 }} €</td>
-                                            </tr>
-                                            <tr>
-                                                <td colspan="2" style="padding-top: 12px;">
-                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                                        <tr>
-                                                            <td style="height: 1px; background: rgba(246, 247, 251, 0.1);"></td>
-                                                        </tr>
-                                                    </table>
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td style="padding: 16px 0 8px 0; color: #F6F7FB; font-size: 16px; font-weight: 600;">Total TTC</td>
-                                                <td style="padding: 16px 0 8px 0; text-align: right;">
-                                                    <span style="background: linear-gradient(135deg, #0B2DFF 0%, #2D5BFF 100%); color: #ffffff; padding: 10px 20px; border-radius: 8px; font-weight: 700; font-size: 18px;">
-                                                        {{ invoice.total_ttc|floatformat:2 }} €
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    
-                    <!-- Boutons -->
-                    <tr>
-                        <td style="padding: 0 40px 32px 40px; text-align: center;">
-                            <!-- Bouton Voir en ligne -->
-                            {% if view_url %}
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto 16px auto;">
-                                <tr>
-                                    <td style="border-radius: 8px; background: rgba(246, 247, 251, 0.1); border: 1px solid rgba(246, 247, 251, 0.2);">
-                                        <a href="{{ view_url }}" style="display: inline-block; padding: 14px 28px; color: #F6F7FB; text-decoration: none; font-weight: 500; font-size: 14px;">
-                                            📄 Voir la facture en ligne
-                                        </a>
-                                    </td>
-                                </tr>
-                            </table>
-                            {% endif %}
-                            
-                            <!-- Bouton Paiement -->
-                            {% if payment_url %}
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 auto;">
-                                <tr>
-                                    <td style="border-radius: 8px; background: linear-gradient(135deg, #0B2DFF 0%, #2D5BFF 100%);">
-                                        <a href="{{ payment_url }}" style="display: inline-block; padding: 16px 32px; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;">
-                                            💳 Payer en ligne
-                                        </a>
-                                    </td>
-                                </tr>
-                            </table>
-                            {% endif %}
-                            
-                            <p style="margin: 16px 0 0 0; font-size: 12px; color: rgba(246, 247, 251, 0.5);">
-                                Le PDF est également joint à cet email
-                            </p>
-                        </td>
-                    </tr>
-                    
-                    <!-- Note TVA -->
-                    <tr>
-                        <td style="padding: 0 40px 24px 40px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="background: rgba(11, 45, 255, 0.08); border-radius: 8px; border-left: 3px solid #0B2DFF;">
-                                <tr>
-                                    <td style="padding: 16px 20px;">
-                                        <p style="margin: 0; font-size: 13px; color: rgba(246, 247, 251, 0.8); line-height: 1.6;">
-                                            <strong style="color: #0B2DFF;">💡 Information :</strong><br>
-                                            {% if invoice.tva == 0 %}
-                                            TVA non applicable, article 293 B du CGI (auto-entrepreneur).
-                                            {% else %}
-                                            Facture à régler sous 30 jours à réception.
-                                            {% endif %}
-                                        </p>
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    
-                    <!-- Séparateur -->
-                    <tr>
-                        <td style="padding: 0 40px;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%">
-                                <tr>
-                                    <td style="height: 1px; background: rgba(246, 247, 251, 0.1);"></td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    
-                    <!-- Footer -->
-                    <tr>
-                        <td style="padding: 32px 40px;">
-                            <p style="margin: 0 0 8px 0; text-align: center; color: rgba(246, 247, 251, 0.5); font-size: 12px;">
-                                Des questions ? Répondez directement à cet email.
-                            </p>
-                            <p style="margin: 0 0 16px 0; text-align: center; color: rgba(246, 247, 251, 0.7); font-size: 13px;">
-                                <strong style="color: #F6F7FB;">{{ company_name|default:"Trait d'Union Studio" }}</strong><br>
-                                <span style="color: rgba(246, 247, 251, 0.5);">258 Av Justin Catayée, Rte de la Madeleine · 97300 Cayenne, Guyane</span>
-                            </p>
-                            <p style="margin: 0 0 8px 0; text-align: center;">
-                                <a href="https://traitdunion.studio" style="color: #0B2DFF; text-decoration: none; font-size: 12px;">traitdunion.studio</a>
-                                <span style="color: rgba(246, 247, 251, 0.3); margin: 0 8px;">|</span>
-                                <a href="mailto:contact@traitdunion.studio" style="color: #0B2DFF; text-decoration: none; font-size: 12px;">contact@traitdunion.studio</a>
-                            </p>
-                            <p style="margin: 16px 0 0 0; text-align: center; color: rgba(246, 247, 251, 0.3); font-size: 11px;">
-                                © 2026 Trait d'Union Studio - Tous droits réservés
-                            </p>
-                        </td>
-                    </tr>
-                    
-                </table>
-                
-            </td>
-        </tr>
-    </table>
-    
-</body>
-</html>
+{% extends "emails/base.html" %}
+{% load email_ui %}
+{% block title %}Votre facture {{ invoice.number }}{% endblock %}
+{% block preheader %}Montant : {{ invoice.total_ttc|email_money }} TTC. Le PDF est joint à cet email.{% endblock %}
+{% block content %}
+<h1>Votre facture {{ invoice.number }}</h1>
+<p>Bonjour{% if client_name %} {{ client_name }}{% endif %},</p>
+<p>Voici le détail de votre facture{% if invoice.issue_date %} du {{ invoice.issue_date|date:"d/m/Y" }}{% endif %}. Le PDF est joint à cet email.</p>
+{% with items=invoice.items %}{% if items %}
+<h2>Détail des prestations</h2>
+<table role="presentation" class="em-rows" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+{% for item in items %}
+<tr><td class="em-line" valign="top" style="padding:12px 16px 12px 0;border-bottom:1px solid #DFE3EC;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#2B3040;">{{ item.description }}<br><span class="em-muted">{{ item.quantity|floatformat:"-2g" }} × {{ item.unit_price|email_money }}</span></td><td class="em-line em-strong" align="right" valign="top" style="padding:12px 0;border-bottom:1px solid #DFE3EC;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;font-weight:600;color:#07080A;white-space:nowrap;">{{ item.total_ht|email_money }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}{% endwith %}
+<table role="presentation" class="em-rows" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+{% include "emails/partials/row.html" with label="Total HT" value=invoice.total_ht|email_money amount=True only %}
+{% include "emails/partials/row.html" with label="TVA" value=invoice.tva|email_money amount=True only %}
+{% include "emails/partials/row.html" with label="Total TTC" value=invoice.total_ttc|email_money amount=True total=True only %}
+</table>
+<p class="em-muted">{% if invoice.tva == 0 %}TVA non applicable, article 293 B du CGI (auto-entrepreneur).{% else %}Facture à régler sous 30 jours à réception.{% endif %}</p>
+{% if payment_url %}
+{% include "emails/partials/button.html" with url=payment_url label="Payer en ligne" only %}
+{% if view_url %}<p><a href="{{ view_url }}">Voir la facture en ligne</a></p>{% endif %}
+{% elif view_url %}
+{% include "emails/partials/button.html" with url=view_url label="Voir la facture en ligne" only %}
+{% endif %}
+<p class="em-muted">Une question sur cette facture&nbsp;? Répondez directement à cet email.</p>
+{% endblock %}

@@ -245,29 +245,27 @@ def _task_send_quote_pdf_email(quote_id: int):
 def _task_notify_quote_request(quote_request_id: int):
     """Worker : notification demande de devis (client + admin)."""
     from apps.devis.models import QuoteRequest
-    from django.core.mail import EmailMessage
     from django.template.loader import render_to_string
     from django.conf import settings
 
+    from core.services.email_rendering import build_html_message, site_base_url
+
     qr = QuoteRequest.objects.get(pk=quote_request_id)
-    branding = getattr(settings, 'INVOICE_BRANDING', {}) or {}
-    site_url = getattr(settings, 'SITE_URL', 'https://traitdunion.studio').rstrip('/')
+    site_url = site_base_url()
 
     # 1) Email client
     if qr.email:
         context = {
             'quote_request': qr,
-            'branding': branding,
-            'cta_url': site_url + '/devis/nouveau/',
+            'cta_url': site_url + '/services/',
         }
         html = render_to_string('emails/new_quote.html', context)
-        email = EmailMessage(
+        email = build_html_message(
             subject='Votre demande de devis a bien été reçue',
-            body=html,
+            html=html,
             to=[qr.email],
             from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
         )
-        email.content_subtype = 'html'
         email.send(fail_silently=False)
 
     # 2) Email admin
@@ -275,30 +273,30 @@ def _task_notify_quote_request(quote_request_id: int):
     if admin_email:
         admin_request_url = site_url + '/tus-gestion-secure/devis/quoterequest/'
         rows = [
-            {'label': 'Type de service', 'value': getattr(qr, 'topic', None) or 'Demande de devis'},
-            {'label': 'Client', 'value': getattr(qr, 'client_name', None) or '—'},
-            {'label': 'Téléphone', 'value': getattr(qr, 'phone', None) or '—'},
-            {'label': 'Email', 'value': getattr(qr, 'email', None) or '—'},
-            {'label': 'Commune', 'value': f"{getattr(qr, 'zip_code', '')} {getattr(qr, 'city', '')}".strip() or '—'},
+            {'label': 'Client', 'value': qr.client_name or '—'},
+            {'label': 'Téléphone', 'value': qr.phone or '—'},
+            {'label': 'Email', 'value': qr.email or '—'},
+            {'label': 'Adresse', 'value': qr.address or '—'},
         ]
+        if qr.preferred_date:
+            rows.append({'label': 'Date souhaitée', 'value': f'{qr.preferred_date:%d/%m/%Y}'})
         ctx_admin = {
-            'brand': branding.get('name', 'Trait d\'Union Studio'),
-            'title': 'Nouvelle demande de devis',
-            'headline': 'Nouvelle demande de devis reçue',
+            'headline': 'Nouvelle demande de devis',
             'intro': 'Une nouvelle demande a été soumise via le formulaire du site.',
             'rows': rows,
+            'quote_label': 'Message',
+            'quote': qr.message,
             'action_url': admin_request_url,
             'action_label': 'Ouvrir dans l\'admin',
             'reference': f'REQ-{qr.pk}',
         }
         html_admin = render_to_string('emails/notification_generic.html', ctx_admin)
-        em = EmailMessage(
+        em = build_html_message(
             subject=f"[TUS] Nouvelle demande de devis (REQ-{qr.pk})",
-            body=html_admin,
+            html=html_admin,
             to=[admin_email],
             from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
         )
-        em.content_subtype = 'html'
         em.send(fail_silently=False)
 
     logger.info(f"[ASYNC] Notification demande de devis REQ-{qr.pk} envoyée")
@@ -307,9 +305,11 @@ def _task_notify_quote_request(quote_request_id: int):
 def _task_notify_invoice_created(invoice_id: int):
     """Worker : notification création facture."""
     from apps.factures.models import Invoice
-    from django.core.mail import EmailMessage
     from django.template.loader import render_to_string
     from django.conf import settings
+
+    from core.services.email_rendering import build_html_message
+    from core.templatetags.email_ui import email_money
 
     invoice = Invoice.objects.get(pk=invoice_id)
     recipient = getattr(settings, 'TASK_NOTIFICATION_EMAIL', getattr(settings, 'ADMIN_EMAIL', ''))
@@ -317,7 +317,6 @@ def _task_notify_invoice_created(invoice_id: int):
         return
 
     num = invoice.number or invoice.pk
-    total = getattr(invoice, 'total_ttc', None) or getattr(invoice, 'total', 'N/A')
     subject = f"[Trait d'Union Studio] Facture #{num} générée"
 
     html_body = render_to_string('emails/notification_generic.html', {
@@ -325,7 +324,7 @@ def _task_notify_invoice_created(invoice_id: int):
         'intro': 'Une nouvelle facture a été créée dans le système.',
         'rows': [
             {'label': 'Numéro', 'value': str(num)},
-            {'label': 'Total TTC', 'value': f'{total} €'},
+            {'label': 'Total TTC', 'value': email_money(invoice.total_ttc)},
         ],
     })
 
@@ -349,12 +348,11 @@ def _task_notify_invoice_created(invoice_id: int):
     except Exception:
         pass
 
-    email = EmailMessage(
-        subject=subject, body=html_body,
+    email = build_html_message(
+        subject=subject, html=html_body,
         from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio'),
         to=[recipient],
     )
-    email.content_subtype = 'html'
     email.send(fail_silently=True)
     logger.info(f"[ASYNC] Notification facture {num} envoyée via Django")
 
@@ -378,15 +376,15 @@ def _task_send_payment_confirmation(quote_id: int = None, invoice_id: int = None
 
 def _task_send_generic_email(to_email: str, subject: str, html_content: str, from_email: str = None):
     """Worker : email générique."""
-    from django.core.mail import EmailMessage
     from django.conf import settings
 
-    email = EmailMessage(
+    from core.services.email_rendering import build_html_message
+
+    email = build_html_message(
         subject=subject,
-        body=html_content,
+        html=html_content,
         from_email=from_email or getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio'),
         to=[to_email],
     )
-    email.content_subtype = 'html'
     email.send(fail_silently=False)
     logger.info(f"[ASYNC] Email générique envoyé à {to_email}")

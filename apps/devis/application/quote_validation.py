@@ -7,6 +7,7 @@ from typing import Optional
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from apps.devis.email_service import send_quote_validation_code
 from apps.devis.models import Quote, QuoteValidation
@@ -154,11 +155,21 @@ def confirm_quote_validation_code(
     return True
 
 
+def _format_timestamp(value: Optional[str]) -> str:
+    """« 22/12/2026 à 14:30 (CET) » à partir de l'horodatage ISO de l'audit."""
+    moment = parse_datetime(value or '')
+    if moment is None:
+        return value or '—'
+    return f'{timezone.localtime(moment):%d/%m/%Y à %H:%M (%Z)}'
+
+
 def _notify_admin_quote_accepted(quote: Quote, audit_trail: dict) -> None:
     """Envoie un email de notification à l'admin quand un client accepte un devis."""
     from django.conf import settings
-    from django.core.mail import EmailMessage
     from django.template.loader import render_to_string
+
+    from core.services.email_rendering import build_html_message
+    from core.templatetags.email_ui import email_money
 
     admin_email = (
         getattr(settings, "TASK_NOTIFICATION_EMAIL", None)
@@ -170,39 +181,29 @@ def _notify_admin_quote_accepted(quote: Quote, audit_trail: dict) -> None:
     client_name = getattr(client, "full_name", "N/A") if client else "N/A"
     client_email = getattr(client, "email", "N/A") if client else "N/A"
 
-    subject = f"\u2705 Devis {quote.number} accepté par le client"
-    body = (
-        f"Le devis <strong>{quote.number}</strong> a été accepté par le client "
-        f"via signature électronique (code OTP).\n\n"
-        f"<strong>Client :</strong> {client_name} ({client_email})\n"
-        f"<strong>Montant TTC :</strong> {quote.total_ttc} €\n"
-        f"<strong>Date :</strong> {audit_trail.get('timestamp', '')}\n"
-        f"<strong>IP :</strong> {audit_trail.get('ip', 'N/A')}\n"
-    )
+    subject = f"Devis {quote.number} accepté par le client"
 
-    try:
-        html_body = render_to_string(
-            "emails/notification_generic.html",
-            {
-                "headline": "Devis accepté",
-                "message": body.replace("\n", "<br>"),
-                "details": [
-                    {"label": "Devis", "value": quote.number},
-                    {"label": "Client", "value": f"{client_name} ({client_email})"},
-                    {"label": "Montant TTC", "value": f"{quote.total_ttc} €"},
-                ],
-            },
-        )
-    except Exception:
-        html_body = body.replace("\n", "<br>")
+    html_body = render_to_string('emails/notification_generic.html', {
+        'headline': 'Devis accepté',
+        'message': (
+            f"Le devis {quote.number} a été accepté par le client "
+            f"via signature électronique (code OTP)."
+        ),
+        'details': [
+            {'label': 'Devis', 'value': quote.number},
+            {'label': 'Client', 'value': f"{client_name} ({client_email})"},
+            {'label': 'Montant TTC', 'value': email_money(quote.total_ttc)},
+            {'label': 'Date', 'value': _format_timestamp(audit_trail.get('timestamp'))},
+            {'label': 'IP', 'value': audit_trail.get('ip', 'N/A')},
+        ],
+    })
 
-    email = EmailMessage(
+    email = build_html_message(
         subject=subject,
-        body=html_body,
+        html=html_body,
         from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "contact@traitdunion.studio"),
         to=[admin_email],
     )
-    email.content_subtype = "html"
     email.send(fail_silently=False)
     logger.info("Notification admin envoyée pour devis %s à %s", quote.number, admin_email)
 

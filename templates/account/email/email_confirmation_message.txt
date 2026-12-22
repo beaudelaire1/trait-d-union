@@ -1,15 +1,6 @@
-Bonjour,
-
-Vous recevez cet email car vous avez créé un compte sur Trait d'Union Studio.
-
-Pour activer votre compte, veuillez confirmer votre adresse email en visitant ce lien :
+{% extends "account/email/base_message.txt" %}
+{% block content %}{% autoescape off %}Pour activer votre compte Trait d'Union Studio et accéder à votre espace client, confirmez votre adresse email en ouvrant ce lien :
 
 {{ activate_url }}
 
-Si vous n'avez pas créé de compte sur notre site, vous pouvez ignorer cet email.
-
----
-Trait d'Union Studio
-Architecture Digitale
-https://traitdunion.studio
-contact@traitdunion.studio
+Vous n'avez pas créé de compte sur notre site ? Ignorez simplement cet email.{% endautoescape %}{% endblock content %}

@@ -8,6 +8,8 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.urls import reverse
 
+from core.services.email_rendering import html_to_text, site_base_url
+
 logger = logging.getLogger(__name__)
 
 
@@ -53,10 +55,7 @@ class PremiumEmailService:
         subject = f"Facture {invoice.number} – {company_name}"
         
         # Construire l'URL de vue en ligne
-        site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-        # Sécurité : ne jamais envoyer un lien localhost par email
-        if any(h in site_url for h in ('localhost', '127.0.0.1', '0.0.0.0')):
-            site_url = 'https://traitdunion.studio'
+        site_url = site_base_url()
         view_url = None
         if hasattr(invoice, 'public_token') and invoice.public_token:
             try:
@@ -69,21 +68,14 @@ class PremiumEmailService:
             'emails/modele_invoice.html',
             {
                 'invoice': invoice,
-                'client_name': client_name or 'Bonjour',
+                'client_name': client_name,
                 'company_name': company_name,
                 'payment_url': payment_url,
                 'view_url': view_url,
             },
         )
         
-        # Corps texte fallback
-        text_body = (
-            f"Bonjour{' ' + client_name if client_name else ''},\n\n"
-            f"Veuillez trouver ci-jointe votre facture {invoice.number}.\n"
-            f"Montant TTC: {invoice.total_ttc} €.\n\n"
-            f"Merci pour votre confiance,\n"
-            f"{company_name}"
-        )
+        text_body = html_to_text(html_body)
 
         # Générer le PDF
         pdf_bytes = None

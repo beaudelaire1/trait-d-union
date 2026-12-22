@@ -4,9 +4,10 @@ from __future__ import annotations
 import logging
 import time
 
-from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import timezone
+
+from core.services.email_rendering import site_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -137,11 +138,7 @@ def send_newsletter_campaign_task(campaign_id: int) -> dict:
         campaign.save(update_fields=['status', 'sent_at'])
         return {'total': 0, 'success': 0, 'failed': []}
 
-    # Build HTML with premium template + unsubscribe link
-    branding = getattr(settings, 'INVOICE_BRANDING', {})
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    if 'localhost' in site_url or '127.0.0.1' in site_url:
-        site_url = 'https://traitdunion.studio'
+    site_url = site_base_url()
 
     success_count = 0
     failed_emails = []
@@ -154,7 +151,6 @@ def send_newsletter_campaign_task(campaign_id: int) -> dict:
         html_body = render_to_string('emails/newsletter_campaign.html', {
             'subject': campaign.subject,
             'body_content': campaign.body_html,
-            'branding': branding,
             'site_url': site_url,
             'unsubscribe_url': unsub_url,
             'email': email,
@@ -232,9 +228,7 @@ def send_article_as_newsletter_task(article_id: int) -> dict:
         campaign.save(update_fields=['status', 'sent_at'])
         return {'total': 0, 'success': 0, 'failed': []}
 
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    if 'localhost' in site_url or '127.0.0.1' in site_url:
-        site_url = 'https://traitdunion.studio'
+    site_url = site_base_url()
 
     article_url = f"{site_url}{article.get_absolute_url()}"
 

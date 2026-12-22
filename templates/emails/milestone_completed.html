@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block title %}Jalon terminé{% endblock %}
+{% block preheader %}{{ milestone_title }} : {{ done }} jalon{{ done|pluralize }} sur {{ total }} terminé{{ done|pluralize }}.{% endblock %}
+{% block content %}
+<h1>Votre projet avance</h1>
+<p>Bonjour{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Nous venons de terminer le jalon <strong>{{ milestone_title }}</strong> de votre projet {{ project_name }}.</p>
+<p style="margin-bottom:8px;"><strong>{{ done }} jalon{{ done|pluralize }} sur {{ total }}</strong> ({{ pct }}&nbsp;%)</p>
+{% if pct %}<table role="presentation" data-text-skip width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;"><tr><td height="6" width="{{ pct }}%" bgcolor="#0B2DFF" style="height:6px;line-height:6px;font-size:0;background-color:#0B2DFF;">&nbsp;</td>{% if pct < 100 %}<td class="em-track" height="6" bgcolor="#DFE3EC" style="height:6px;line-height:6px;font-size:0;background-color:#DFE3EC;">&nbsp;</td>{% endif %}</tr></table>{% endif %}
+{% include "emails/partials/button.html" with url=project_url label="Voir mon projet" only %}
+{% endblock %}

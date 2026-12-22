@@ -1,60 +1,21 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: #10b981; color: white; padding: 20px; text-align: center; }
-        .content { padding: 30px 20px; background: #f9fafb; }
-        .amount { font-size: 24px; color: #10b981; font-weight: bold; }
-        .button { display: inline-block; padding: 12px 24px; background: #2563eb; color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }
-        .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 14px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>Paiement reçu ✓</h1>
-        </div>
-        
-        <div class="content">
-            <p>Bonjour {{ client_name }},</p>
-            
-            {% if is_partial %}
-                <p>Nous avons bien reçu votre <strong>paiement partiel</strong> pour la facture <strong>{{ invoice_number }}</strong>.</p>
-                
-                <p class="amount">{{ amount }}€ reçu</p>
-                
-                <p>Solde restant : <strong>{{ remaining_balance|floatformat:2 }}€</strong></p>
-                
-                <p>Merci pour ce versement. Nous restons à votre disposition pour tout complément.</p>
-            {% else %}
-                <p>Nous avons bien reçu votre paiement pour la facture <strong>{{ invoice_number }}</strong>.</p>
-                
-                <p class="amount">{{ amount }}€ reçu</p>
-                
-                <p>🎉 <strong>Votre facture est soldée !</strong></p>
-                
-                <p>Merci pour votre confiance. Nous espérons avoir l'occasion de collaborer à nouveau avec vous.</p>
-            {% endif %}
-            
-            <a href="{{ site_url }}/ecosysteme-tus/factures/{{ invoice.pk }}/" class="button">Voir ma facture</a>
-            
-            <p>Pour toute question, contactez-nous à contact@traitdunion.studio</p>
-            
-            <p>Cordialement,<br>
-            <strong>L'équipe Trait d'Union Studio</strong></p>
-        </div>
-        
-        <div class="footer">
-            <p>Trait d'Union Studio<br>
-            258 Av Justin Catayée, Rte de la Madeleine<br>
-            97300 Cayenne, Guyane<br>
-            Tél : +594 695 35 80 41<br>
-            Email : contact@traitdunion.studio<br>
-            Web : {{ site_url }}</p>
-        </div>
-    </div>
-</body>
-</html>
+{% extends "emails/base.html" %}
+{% load email_ui %}
+{% block title %}{% if is_partial %}Votre paiement partiel est bien reçu{% else %}Votre paiement est bien reçu{% endif %}{% endblock %}
+{% block preheader %}Facture {{ invoice_number }} : {{ amount|email_money }} reçus{% if is_partial %}, solde restant {{ remaining_balance|email_money }}{% endif %}.{% endblock %}
+{% block content %}
+<h1>{% if is_partial %}Votre paiement partiel est bien reçu{% else %}Votre paiement est bien reçu{% endif %}</h1>
+<p>Bonjour{% if client_name %} {{ client_name }}{% endif %},</p>
+{% if is_partial %}
+<p>Nous avons bien reçu votre paiement partiel pour la facture <strong style="white-space:nowrap;">{{ invoice_number }}</strong>. Merci pour ce versement.</p>
+{% else %}
+<p>Nous avons bien reçu votre paiement pour la facture <strong style="white-space:nowrap;">{{ invoice_number }}</strong>. Votre facture est soldée. Merci pour votre confiance.</p>
+{% endif %}
+<table role="presentation" class="em-rows" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+{% include "emails/partials/row.html" with label="Montant reçu" value=amount|email_money amount=True total=True only %}
+{% if is_partial %}{% include "emails/partials/row.html" with label="Solde restant" value=remaining_balance|email_money amount=True only %}{% endif %}
+</table>
+{% with pk=invoice.pk|stringformat:"d" %}{% with path="/ecosysteme-tus/factures/"|add:pk|add:"/" %}
+{% include "emails/partials/button.html" with url=site_url|add:path label="Voir ma facture" only %}
+{% endwith %}{% endwith %}
+<p>Cordialement,<br><strong>L'équipe Trait d'Union Studio</strong></p>
+{% endblock %}

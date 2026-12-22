@@ -221,6 +221,8 @@ def make_unsubscribe_url(email: str) -> str:
     """Génère l'URL de désinscription signée pour un email donné."""
     import hashlib
     import hmac
+    from urllib.parse import urlencode
+
     from django.conf import settings as _settings
 
     token = hmac.new(
@@ -231,4 +233,6 @@ def make_unsubscribe_url(email: str) -> str:
     if 'localhost' in site_url or '127.0.0.1' in site_url:
         site_url = 'https://traitdunion.studio'
 
-    return f"{site_url}/contact/newsletter/unsubscribe/?email={email}&token={token}"
+    # Sans encodage, « marie+news@… » arriverait avec une espace et un jeton invalide.
+    query = urlencode({'email': email, 'token': token})
+    return f"{site_url}/contact/newsletter/unsubscribe/?{query}"

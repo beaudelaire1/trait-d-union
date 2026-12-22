@@ -13,6 +13,9 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+
+from core.services.email_rendering import html_to_text, site_base_url
 
 from .models import ClientProfile
 
@@ -161,125 +164,34 @@ def send_welcome_email(
     temporary_password: str,
     *,
     context_label: str = '',
+    is_reset: bool = False,
 ) -> None:
-    """Envoie un email de bienvenue HTML premium au client.
+    """Envoie au client ses identifiants d'accès à l'espace client.
 
     Args:
         user: L'utilisateur Django créé
         temporary_password: Le mot de passe temporaire généré
         context_label: Libellé optionnel (ex: "Devis DEV-2026-042")
+        is_reset: Le compte existait déjà, seul le mot de passe est nouveau
     """
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    # Sécurité : ne jamais envoyer un lien localhost/127.0.0.1 par email
-    if 'localhost' in site_url or '127.0.0.1' in site_url or '0.0.0.0' in site_url:
-        logger.warning(f"SITE_URL contient localhost ({site_url!r}), fallback sur https://traitdunion.studio")
-        site_url = 'https://traitdunion.studio'
-    login_url = f"{site_url}/accounts/login/"
+    login_url = f"{site_base_url()}/accounts/login/"
     first_name = user.first_name or user.username
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
 
-    subject = "Bienvenue chez Trait d'Union Studio — accès portail client"
+    if is_reset:
+        subject = "Votre nouveau mot de passe temporaire — Trait d'Union Studio"
+    else:
+        subject = "Bienvenue chez Trait d'Union Studio — accès portail client"
 
-    context_line = ''
-    if context_label:
-        context_line = f' suite à votre {context_label}'
-
-    # Version texte
-    text_content = f"""Bienvenue {first_name},
-
-Votre espace client Trait d'Union Studio est maintenant accessible{context_line}.
-
-Identifiants de connexion :
-Email : {user.email}
-Mot de passe temporaire : {temporary_password}
-
-Connectez-vous : {login_url}
-
-IMPORTANT : À votre première connexion, vous devrez changer ce mot de passe temporaire.
-
-Questions ? Contactez-nous : contact@traitdunion.studio
-
-— Trait d'Union Studio"""
-
-    # Version HTML premium
-    context_html = ''
-    if context_label:
-        context_html = f'<br>Suite à votre <strong style="color:#0B2DFF;">{context_label}</strong>.'
-
-    html_content = f"""<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin:0; padding:0; background-color:#07080A; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#07080A; padding:40px 20px;">
-<tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="background:#0D1016; border:1px solid rgba(246,247,251,0.08); border-radius:16px; overflow:hidden;">
-
-  <!-- Header gradient -->
-  <tr><td style="height:4px; background:linear-gradient(135deg,#0B2DFF 0%,#22C55E 100%);"></td></tr>
-
-  <!-- Logo -->
-  <tr><td style="padding:32px 40px 16px; text-align:center;">
-    <span style="font-size:1.4rem; font-weight:700; color:#F6F7FB; letter-spacing:0.02em;">Trait d'Union Studio</span>
-  </td></tr>
-
-  <!-- Welcome -->
-  <tr><td style="padding:0 40px 24px; text-align:center;">
-    <h1 style="margin:0; font-size:1.6rem; font-weight:700; color:#F6F7FB;">Bienvenue {first_name} 👋</h1>
-    <p style="margin:12px 0 0; font-size:0.95rem; color:rgba(246,247,251,0.7); line-height:1.6;">
-      Votre espace client est maintenant accessible.{context_html}
-    </p>
-  </td></tr>
-
-  <!-- Credentials box -->
-  <tr><td style="padding:0 40px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111827; border:1px solid rgba(11,45,255,0.3); border-radius:12px;">
-      <tr><td style="padding:24px;">
-        <p style="margin:0 0 4px; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:rgba(246,247,251,0.5);">Vos identifiants</p>
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px;">
-          <tr>
-            <td style="padding:8px 0; font-size:0.85rem; color:rgba(246,247,251,0.6); width:140px;">Email</td>
-            <td style="padding:8px 0; font-size:0.95rem; color:#F6F7FB; font-weight:600;">{user.email}</td>
-          </tr>
-          <tr>
-            <td style="padding:8px 0; font-size:0.85rem; color:rgba(246,247,251,0.6);">Mot de passe</td>
-            <td style="padding:8px 0;">
-              <code style="background:rgba(11,45,255,0.15); color:#4D6FFF; padding:4px 12px; border-radius:6px; font-size:0.9rem; font-weight:600;">{temporary_password}</code>
-            </td>
-          </tr>
-        </table>
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- Warning -->
-  <tr><td style="padding:0 40px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25); border-radius:8px;">
-      <tr><td style="padding:14px 18px; font-size:0.85rem; color:#FCD34D;">
-        ⚠️ <strong>Important :</strong> À votre première connexion, vous devrez changer ce mot de passe temporaire.
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- CTA Button -->
-  <tr><td style="padding:0 40px 32px; text-align:center;">
-    <a href="{login_url}" style="display:inline-block; background:linear-gradient(135deg,#0B2DFF,#22C55E); color:#fff; text-decoration:none; padding:14px 40px; border-radius:8px; font-weight:700; font-size:0.95rem; letter-spacing:0.02em;">
-      Accéder à mon espace client →
-    </a>
-  </td></tr>
-
-  <!-- Footer -->
-  <tr><td style="padding:24px 40px; border-top:1px solid rgba(246,247,251,0.08); text-align:center;">
-    <p style="margin:0; font-size:0.78rem; color:rgba(246,247,251,0.35);">
-      Trait d'Union Studio · Guyane<br>
-      Questions ? <a href="mailto:contact@traitdunion.studio" style="color:#4D6FFF; text-decoration:none;">contact@traitdunion.studio</a>
-    </p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>"""
+    html_content = render_to_string('emails/welcome.html', {
+        'first_name': user.first_name,
+        'email': user.email,
+        'temporary_password': temporary_password,
+        'login_url': login_url,
+        'context_label': context_label,
+        'is_reset': is_reset,
+    })
+    text_content = html_to_text(html_content)
 
     # Envoi : priorité API Brevo, fallback Django SMTP/console
     try:
@@ -326,7 +238,7 @@ def reset_password_and_notify(user: User) -> str:
     except ClientProfile.DoesNotExist:
         pass
 
-    send_welcome_email(user, new_password, context_label='réinitialisation de mot de passe')
+    send_welcome_email(user, new_password, is_reset=True)
     return new_password
 
 
@@ -336,92 +248,15 @@ def send_password_changed_email(user: User) -> None:
     Informe le client que son mot de passe a bien été modifié.
     Inclut un appel à l'action si ce n'est pas lui.
     """
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    if 'localhost' in site_url or '127.0.0.1' in site_url or '0.0.0.0' in site_url:
-        site_url = 'https://traitdunion.studio'
-
     first_name = user.first_name or user.username
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
     subject = "Mot de passe modifié — Trait d'Union Studio"
 
-    text_content = f"""Bonjour {first_name},
-
-Votre mot de passe Trait d'Union Studio a été modifié avec succès.
-
-Si vous n'êtes pas à l'origine de ce changement, contactez-nous immédiatement :
-contact@traitdunion.studio
-
-— Trait d'Union Studio"""
-
-    html_content = f"""<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
-<body style="margin:0; padding:0; background:#0a0a0f; font-family:'DM Sans',Helvetica,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f; padding:40px 20px;">
-<tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="background:#12121a; border-radius:16px; border:1px solid rgba(255,255,255,0.08); overflow:hidden;">
-
-  <!-- Logo -->
-  <tr><td style="padding:32px 40px 16px; text-align:center;">
-    <span style="font-size:1.4rem; font-weight:700; color:#F6F7FB; letter-spacing:0.02em;">Trait d'Union Studio</span>
-  </td></tr>
-
-  <!-- Success icon -->
-  <tr><td style="padding:0 40px 16px; text-align:center;">
-    <div style="display:inline-block; width:64px; height:64px; line-height:64px; font-size:2rem; background:rgba(34,197,94,0.12); border-radius:50%; text-align:center;">✅</div>
-  </td></tr>
-
-  <!-- Title -->
-  <tr><td style="padding:0 40px 24px; text-align:center;">
-    <h1 style="margin:0; font-size:1.5rem; font-weight:700; color:#F6F7FB;">Mot de passe modifié</h1>
-    <p style="margin:12px 0 0; font-size:0.95rem; color:rgba(246,247,251,0.7); line-height:1.6;">
-      Bonjour {first_name}, votre mot de passe a été changé avec succès.
-    </p>
-  </td></tr>
-
-  <!-- Info box -->
-  <tr><td style="padding:0 40px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111827; border:1px solid rgba(34,197,94,0.25); border-radius:12px;">
-      <tr><td style="padding:20px 24px;">
-        <p style="margin:0 0 8px; font-size:0.9rem; color:#4ADE80; font-weight:600;">🔒 Sécurité</p>
-        <p style="margin:0; font-size:0.85rem; color:rgba(246,247,251,0.6); line-height:1.5;">
-          Votre mot de passe temporaire a été remplacé par le mot de passe que vous avez choisi.
-          Vous pouvez maintenant accéder à l'ensemble de votre espace client.
-        </p>
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- Warning -->
-  <tr><td style="padding:0 40px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2); border-radius:8px;">
-      <tr><td style="padding:14px 18px; font-size:0.85rem; color:#FCA5A5;">
-        ⚠️ Si vous n'êtes <strong>pas à l'origine</strong> de ce changement, contactez-nous immédiatement à
-        <a href="mailto:contact@traitdunion.studio" style="color:#F87171; text-decoration:underline;">contact@traitdunion.studio</a>.
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <!-- CTA -->
-  <tr><td style="padding:0 40px 32px; text-align:center;">
-    <a href="{site_url}/ecosysteme-tus/" style="display:inline-block; background:linear-gradient(135deg,#0B2DFF,#22C55E); color:#fff; text-decoration:none; padding:14px 40px; border-radius:8px; font-weight:700; font-size:0.95rem;">
-      Accéder à mon espace client →
-    </a>
-  </td></tr>
-
-  <!-- Footer -->
-  <tr><td style="padding:24px 40px; border-top:1px solid rgba(246,247,251,0.08); text-align:center;">
-    <p style="margin:0; font-size:0.78rem; color:rgba(246,247,251,0.35);">
-      Trait d'Union Studio · Guyane<br>
-      Questions ? <a href="mailto:contact@traitdunion.studio" style="color:#4D6FFF; text-decoration:none;">contact@traitdunion.studio</a>
-    </p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>"""
+    html_content = render_to_string('emails/password_changed.html', {
+        'first_name': user.first_name,
+        'portal_url': f"{site_base_url()}/ecosysteme-tus/",
+    })
+    text_content = html_to_text(html_content)
 
     try:
         from core.services.email_backends import brevo_service
@@ -456,91 +291,31 @@ def send_new_comment_notification_to_admin(comment) -> None:
         comment: instance de ProjectComment (avec project et author chargés)
     """
     admin_email = getattr(settings, 'ADMIN_EMAIL', 'contact@traitdunion.studio')
-    site_url = str(getattr(settings, 'SITE_URL', 'https://traitdunion.studio')).rstrip('/')
-    if 'localhost' in site_url or '127.0.0.1' in site_url or '0.0.0.0' in site_url:
-        site_url = 'https://traitdunion.studio'
-
     from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
     author_name = comment.author.get_full_name() or comment.author.username
     project_name = comment.project.name
-    message_preview = comment.message[:200] + ('...' if len(comment.message) > 200 else '')
 
-    subject = f"💬 Nouveau message client — {project_name}"
+    subject = f"Nouveau message client — {project_name}"
 
-    text_content = f"""Nouveau commentaire client sur le projet « {project_name} »
+    details = [
+        {'label': 'De', 'value': f'{author_name} ({comment.author.email})'},
+        {'label': 'Projet', 'value': project_name},
+    ]
+    if comment.attachment:
+        details.append({'label': 'Pièce jointe', 'value': 'Oui, à consulter dans le projet'})
 
-De : {author_name} ({comment.author.email})
-Projet : {project_name}
-
-Message :
-{comment.message}
-
-{'📎 Pièce jointe incluse' if comment.attachment else ''}
-
-Voir dans l'admin : {site_url}/tus-gestion-secure/clients/projectcomment/{comment.pk}/change/
-
-— Trait d'Union Studio (notification automatique)"""
-
-    html_content = f"""<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
-<body style="margin:0; padding:0; background:#0a0a0f; font-family:'DM Sans',Helvetica,Arial,sans-serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0f; padding:40px 20px;">
-<tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="background:#12121a; border-radius:16px; border:1px solid rgba(255,255,255,0.08); overflow:hidden;">
-
-  <tr><td style="padding:32px 40px 16px; text-align:center;">
-    <span style="font-size:1.4rem; font-weight:700; color:#F6F7FB; letter-spacing:0.02em;">Trait d'Union Studio</span>
-  </td></tr>
-
-  <tr><td style="padding:0 40px 16px; text-align:center;">
-    <div style="display:inline-block; width:64px; height:64px; line-height:64px; font-size:2rem; background:rgba(11,45,255,0.12); border-radius:50%; text-align:center;">💬</div>
-  </td></tr>
-
-  <tr><td style="padding:0 40px 24px; text-align:center;">
-    <h1 style="margin:0; font-size:1.3rem; font-weight:700; color:#F6F7FB;">Nouveau message client</h1>
-    <p style="margin:8px 0 0; font-size:0.9rem; color:rgba(246,247,251,0.6);">
-      Projet <strong style="color:#4D6FFF;">{project_name}</strong>
-    </p>
-  </td></tr>
-
-  <tr><td style="padding:0 40px 8px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111827; border:1px solid rgba(11,45,255,0.25); border-radius:12px;">
-      <tr><td style="padding:16px 20px;">
-        <p style="margin:0 0 4px; font-size:0.8rem; color:rgba(246,247,251,0.5);">
-          De : <strong style="color:#F6F7FB;">{author_name}</strong> ({comment.author.email})
-        </p>
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="padding:8px 40px 24px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111827; border:1px solid rgba(246,247,251,0.1); border-radius:12px;">
-      <tr><td style="padding:20px 24px;">
-        <p style="margin:0; font-size:0.92rem; color:rgba(246,247,251,0.85); line-height:1.6; white-space:pre-wrap;">{message_preview}</p>
-        {'<p style="margin:12px 0 0; font-size:0.85rem; color:#4D6FFF;">📎 Pièce jointe incluse</p>' if comment.attachment else ''}
-      </td></tr>
-    </table>
-  </td></tr>
-
-  <tr><td style="padding:0 40px 32px; text-align:center;">
-    <a href="{site_url}/tus-gestion-secure/clients/project/{comment.project.pk}/change/"
-       style="display:inline-block; background:linear-gradient(135deg,#0B2DFF,#22C55E); color:#fff; text-decoration:none; padding:14px 40px; border-radius:8px; font-weight:700; font-size:0.95rem;">
-      Voir le projet dans l'admin →
-    </a>
-  </td></tr>
-
-  <tr><td style="padding:24px 40px; border-top:1px solid rgba(246,247,251,0.08); text-align:center;">
-    <p style="margin:0; font-size:0.78rem; color:rgba(246,247,251,0.35);">
-      Notification automatique · Trait d'Union Studio
-    </p>
-  </td></tr>
-
-</table>
-</td></tr>
-</table>
-</body>
-</html>"""
+    html_content = render_to_string('emails/notification_generic.html', {
+        'headline': 'Nouveau message client',
+        'preheader': comment.message,
+        'details': details,
+        'quote_label': 'Message',
+        'quote': comment.message,
+        'cta_url': (
+            f"{site_base_url()}/tus-gestion-secure/clients/project/{comment.project.pk}/change/"
+        ),
+        'cta_text': "Voir le projet dans l'admin",
+    })
+    text_content = html_to_text(html_content)
 
     try:
         from core.services.email_backends import brevo_service

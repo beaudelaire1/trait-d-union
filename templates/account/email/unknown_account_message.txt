@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+{% load email_ui %}
+{% block content %}{% autoescape off %}{% email_brand as brand %}Une réinitialisation de mot de passe a été demandée pour {{ email }}, mais aucun compte Trait d'Union Studio n'est associé à cette adresse.
+
+Si la demande vient de vous, réessayez avec l'adresse à laquelle vous recevez nos emails, ou écrivez-nous : {{ brand.site_url }}/contact/
+
+Si ce n'est pas vous, ignorez simplement cet email.{% endautoescape %}{% endblock content %}

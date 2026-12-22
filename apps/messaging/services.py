@@ -2,6 +2,9 @@ import logging
 from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
+from django.utils.html import escape
+
+from core.services.email_rendering import html_to_text, render_composed_email
 
 from .models import EmailTemplate
 
@@ -13,14 +16,16 @@ def send_email_brevo(to_email, subject, html_content, to_name=None, sender=None)
     Prefers Django's configured email backend if available.
     """
     try:
+        html_message = render_composed_email(subject, html_content)
+
         # 1. Try Standard Django send_mail
         # This will use whatever backend is configured in settings.py (SMTP, Console, Anymail)
         send_mail(
             subject=subject,
-            message="",  # Plain text version (optional, could strip tags)
+            message=html_to_text(html_message),
             from_email=sender or settings.DEFAULT_FROM_EMAIL,
             recipient_list=[to_email],
-            html_message=html_content,
+            html_message=html_message,
             fail_silently=False,
         )
         
@@ -48,15 +53,15 @@ def send_prospection_template(prospect, template_slug='prospection-standard'):
         # If template is stored as database content
         # We might need to render the liquid/django tags inside the content
         # For simplicity, let's assume content is just HTML string
-        content = template.content
+        content = template.html_template
         subject = template.subject
         
         # Simple string replacement for basic personalization
         subject = subject.replace('{{ name }}', prospect.contact_name)
         subject = subject.replace('{{ company }}', prospect.company_name)
         
-        content = content.replace('{{ name }}', prospect.contact_name)
-        content = content.replace('{{ company }}', prospect.company_name)
+        content = content.replace('{{ name }}', escape(prospect.contact_name))
+        content = content.replace('{{ company }}', escape(prospect.company_name))
         
         return send_email_brevo(
             to_email=prospect.email,
