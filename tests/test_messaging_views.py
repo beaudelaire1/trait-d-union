@@ -5,6 +5,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 
 from apps.messaging.models import Prospect, EmailTemplate
+from tests.otp import force_login_verified
 
 
 @pytest.fixture
@@ -58,12 +59,12 @@ class TestMessagingAccess:
 @pytest.mark.django_db
 class TestMessagingInbox:
     def test_inbox_loads(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/')
         assert response.status_code == 200
 
     def test_compose_loads(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/compose/')
         assert response.status_code == 200
 
@@ -71,22 +72,22 @@ class TestMessagingInbox:
 @pytest.mark.django_db
 class TestMessagingProspects:
     def test_prospect_list(self, client, staff_user, prospect):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/prospects/')
         assert response.status_code == 200
 
     def test_prospect_detail(self, client, staff_user, prospect):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get(f'/tus-gestion-secure/messaging/prospects/{prospect.pk}/')
         assert response.status_code == 200
 
     def test_prospect_create_get(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/prospects/create/')
         assert response.status_code == 200
 
     def test_prospect_create_post(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.post('/tus-gestion-secure/messaging/prospects/create/', {
             'email': 'new@test.com',
             'contact_name': 'New Prospect',
@@ -96,7 +97,7 @@ class TestMessagingProspects:
         assert response.status_code in (200, 302)
 
     def test_prospect_edit_get(self, client, staff_user, prospect):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get(f'/tus-gestion-secure/messaging/prospects/{prospect.pk}/edit/')
         assert response.status_code == 200
 
@@ -104,17 +105,17 @@ class TestMessagingProspects:
 @pytest.mark.django_db
 class TestMessagingCampaigns:
     def test_campaign_list(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/campaigns/')
         assert response.status_code == 200
 
     def test_campaign_create_get(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/campaigns/create/')
         assert response.status_code == 200
 
     def test_template_list(self, client, staff_user, email_template):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/messaging/templates/')
         assert response.status_code == 200
 
@@ -122,7 +123,7 @@ class TestMessagingCampaigns:
 @pytest.mark.django_db
 class TestMessagingImport:
     def test_import_post_empty(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.post('/tus-gestion-secure/messaging/prospects/import/')
         assert response.status_code in (200, 400)
 
@@ -130,7 +131,7 @@ class TestMessagingImport:
 @pytest.mark.django_db
 class TestMessagingQuickAdd:
     def test_quick_add_post(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.post(
             '/tus-gestion-secure/messaging/api/prospects/quick-add/',
             json.dumps({
@@ -146,7 +147,7 @@ class TestMessagingQuickAdd:
 class TestMessagingSendEmail:
     @patch('apps.messaging.views.send_prospection_template', return_value={'success': True})
     def test_send_email_to_prospect(self, mock_send, client, staff_user, prospect):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.post(
             f'/tus-gestion-secure/messaging/prospects/{prospect.pk}/send/',
             {'template': 'prospection-standard'},
@@ -166,7 +167,7 @@ class TestSendEmailAPI:
         return_value={'success': True, 'message_id': 'test-message-id'},
     )
     def test_send_email_api_post(self, mock_send, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.post(
             '/tus-gestion-secure/messaging/api/send/',
             json.dumps({
@@ -236,12 +237,12 @@ class TestLeadsEmailViews:
         assert response.status_code == 302
 
     def test_email_compose_loads(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/emails/compose/')
         assert response.status_code == 200
 
     def test_email_list_loads(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/emails/')
         assert response.status_code == 200
 
@@ -323,7 +324,7 @@ class TestDashboardViews:
         assert response.status_code == 302
 
     def test_dashboard_loads_for_staff(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/tus-gestion-secure/dashboard/')
         assert response.status_code == 200
 

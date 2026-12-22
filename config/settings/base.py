@@ -130,6 +130,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     # 🛡️ SECURITY: OTP verification middleware (2FA for admin)
     'django_otp.middleware.OTPMiddleware',
+    # 🛡️ SECURITY: 2FA exigée sur toutes les routes sous l'URL admin
+    'config.middleware_admin_otp.AdminOTPRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # 🛡️ Session guard: loggue les anomalies de session admin (WARNING only, 0 overhead si OK)

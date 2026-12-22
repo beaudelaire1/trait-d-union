@@ -11,6 +11,7 @@ from apps.leads.email_models import EmailComposition
 from apps.leads.forms import ContactForm
 from apps.leads.services import EmailService
 from apps.leads.views import verify_recaptcha
+from tests.otp import force_login_verified
 
 User = get_user_model()
 
@@ -246,7 +247,7 @@ class EmailComposeViewTest(TestCase):
             password='testpass123',
             is_staff=True,
         )
-        self.client.login(username='staffuser', password='testpass123')
+        force_login_verified(self.client, self.user)
         self.url = reverse('admin_emails:email_compose')
 
     @patch('apps.leads.email_views.EmailComposeView._send_email', return_value=True)
