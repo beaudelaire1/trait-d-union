@@ -31,6 +31,10 @@
                     <span class="inline-flex items-center px-4 py-2 bg-tus-white/10 text-tus-white/70 text-sm font-display font-semibold rounded-full">
                         📝 Brouillon
                     </span>
+                    {% elif not email.sent_at %}
+                    <span class="inline-flex items-center px-4 py-2 bg-tus-blue/20 text-tus-white text-sm font-display font-semibold rounded-full">
+                        ⏳ Envoi en cours
+                    </span>
                     {% else %}
                     <span class="inline-flex items-center px-4 py-2 bg-tus-green/10 text-tus-green text-sm font-display font-semibold rounded-full">
                         ✓ Envoyé le {{ email.sent_at|date:"d/m/Y à H:i" }}

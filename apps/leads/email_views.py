@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render, get_object_or_404
 from django.template.loader import render_to_string
@@ -17,7 +18,7 @@ from django.utils.decorators import method_decorator
 from django.views.generic import CreateView, ListView, DetailView
 from django.views import View
 
-from .email_models import EmailComposition, EmailTemplate
+from .email_models import BulkEmailRecipient, EmailComposition, EmailTemplate
 from .email_forms import EmailCompositionForm
 
 logger = logging.getLogger(__name__)
@@ -267,8 +268,9 @@ class BulkEmailView(View):
         emails_raw = request.POST.get('emails', '')
         subject = request.POST.get('subject', '')
         body_html = request.POST.get('body_html', '')
-        template_id = request.POST.get('template')
-        delay_seconds = float(request.POST.get('delay', 1))  # Délai entre chaque envoi
+        template_id = request.POST.get('template') or ''
+        template = EmailTemplate.objects.filter(pk=template_id).first() if template_id.isdigit() else None
+        delay_seconds = min(max(float(request.POST.get('delay', 1)), 0), 10)  # Délai entre chaque envoi
         
         # Nettoyer et parser les emails
         from django.core.validators import validate_email
@@ -306,23 +308,31 @@ class BulkEmailView(View):
             'site_url': site_url,
         })
         
-        # Dispatcher l'envoi en arrière-plan via Django-Q2
-        async_task(
-            'apps.leads.tasks.send_bulk_emails_task',
-            emails=emails,
-            subject=subject,
-            html_body=html_body,
-            delay_seconds=delay_seconds,
-            body_html_raw=body_html,
-            template_id=template_id,
-            user_id=request.user.pk,
-            task_name=f'bulk_email_{len(emails)}_{timezone.now():%Y%m%d_%H%M}',
-        )
+        # Enregistrer l'envoi et ses destinataires, puis l'exécuter en arrière-plan
+        with transaction.atomic():
+            composition = EmailComposition.objects.create(
+                to_emails=', '.join(emails[:10]) + (f'... (+{len(emails) - 10})' if len(emails) > 10 else ''),
+                subject=subject[:500],
+                body_html=body_html,
+                template_used=template,
+                is_draft=False,
+                created_by=request.user,
+            )
+            BulkEmailRecipient.objects.bulk_create(
+                [BulkEmailRecipient(composition=composition, email=email) for email in emails],
+            )
+            async_task(
+                'apps.leads.tasks.send_bulk_emails_task',
+                composition_id=composition.pk,
+                html_body=html_body,
+                delay_seconds=delay_seconds,
+                task_name=f'bulk_email_{len(emails)}_{timezone.now():%Y%m%d_%H%M}',
+            )
         
         messages.success(
             request,
             f"✅ Envoi de {len(emails)} emails lancé en arrière-plan. "
-            f"Suivez la progression dans l'admin Django-Q."
+            f"Suivez la progression dans l'admin, rubrique Emails."
         )
         
         try:

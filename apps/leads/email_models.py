@@ -95,3 +95,43 @@ class EmailComposition(models.Model):
         if not self.bcc_emails:
             return []
         return [email.strip() for email in self.bcc_emails.split(',') if email.strip()]
+
+
+class BulkEmailRecipient(models.Model):
+    """Suivi d'un destinataire d'un envoi groupé.
+
+    Chaque destinataire est réservé en base avant son envoi : une tâche rejouée
+    (redémarrage du worker, déploiement) reprend où elle s'était arrêtée, sans
+    jamais écrire deux fois à la même personne.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'En attente'
+        SENDING = 'sending', 'Envoi interrompu ou en cours'
+        SENT = 'sent', 'Envoyé'
+        FAILED = 'failed', 'Échec'
+
+    composition = models.ForeignKey(
+        EmailComposition,
+        on_delete=models.CASCADE,
+        related_name='bulk_recipients',
+        verbose_name="Envoi groupé",
+    )
+    email = models.EmailField("Adresse email", max_length=320)  # limite de validate_email
+    status = models.CharField(
+        "Statut", max_length=10, choices=Status.choices, default=Status.PENDING,
+    )
+    updated_at = models.DateTimeField("Mis à jour le", auto_now=True)
+
+    class Meta:
+        ordering = ['pk']
+        verbose_name = "Destinataire d'envoi groupé"
+        verbose_name_plural = "Destinataires d'envoi groupé"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['composition', 'email'], name='unique_bulk_recipient',
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.email} ({self.get_status_display()})"
