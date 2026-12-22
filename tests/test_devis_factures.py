@@ -6,6 +6,7 @@ import pytest
 from pypdf import PdfReader
 from django.test import override_settings
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 from apps.devis.models import Quote, QuoteItem
 from apps.factures.models import Invoice
@@ -121,6 +122,23 @@ def test_quote_pdf_pagination(quote_fixture, line_count):
     assert "Bonpouraccord" in pages[-1]
     assert "Signaturedel'émetteur" in pages[-1]
     assert "Conditionsgénérales" in pages[-1]
+
+
+@pytest.mark.django_db
+def test_validated_quote_pdf_keeps_closing_blocks_together(quote_fixture):
+    """Signatures, validation OTP et conditions finissent sur la même page."""
+    QuoteItem.objects.bulk_create([
+        QuoteItem(quote=quote_fixture, description=f"Lot-{index:02d}", unit_price=100)
+        for index in range(30)
+    ])
+    quote_fixture.validated_at = timezone.now()
+
+    pdf = PdfReader(BytesIO(quote_fixture.generate_pdf(attach=False)))
+    last_page = "".join(pdf.pages[-1].extract_text().split())
+    assert len(pdf.pages) > 1
+    assert "Bonpouraccord" in last_page
+    assert "DEVISVALIDÉPARCODEOTP" in last_page
+    assert "Conditionsgénérales" in last_page
 
 
 @pytest.mark.django_db
