@@ -14,7 +14,7 @@ from django.db import transaction
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
-from django_otp import login as otp_login
+from django_otp import login as otp_login, user_has_device
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from core.utils import get_client_ip
@@ -61,7 +61,7 @@ def _authenticate_staff(request, operation):
 @csrf_protect
 @require_POST
 def totp_qr_code(request):
-    """Show a secret ONLY when the authenticated staff user has no active TOTP.
+    """Show a secret ONLY when the authenticated staff user has no active factor.
 
     Never redisplay a confirmed factor's secret at the login page. Only a
     deliberately reset (or not yet provisioned) account can enrol a factor.
@@ -74,7 +74,9 @@ def totp_qr_code(request):
         with transaction.atomic():
             # Serialize QR requests and concurrent confirmations by user.
             get_user_model().objects.select_for_update().get(pk=user.pk)
-            if TOTPDevice.objects.filter(user=user, confirmed=True).exists():
+            # Any confirmed factor counts, recovery codes included: otherwise a
+            # password alone would be enough to add a second factor.
+            if user_has_device(user, confirmed=True):
                 return _json({
                     'error': (
                         'Un appareil d’authentification est déjà associé à ce compte. '
@@ -135,7 +137,9 @@ def totp_verify_setup(request):
     try:
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=user.pk)
-            if TOTPDevice.objects.filter(user=user, confirmed=True).exists():
+            # Any confirmed factor counts, recovery codes included: otherwise a
+            # password alone would be enough to add a second factor.
+            if user_has_device(user, confirmed=True):
                 return _json({'error': 'Un appareil est déjà activé sur ce compte.'}, 409)
 
             pending = (

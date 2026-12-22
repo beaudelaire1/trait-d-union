@@ -361,8 +361,8 @@ def quote_submit_signature(request, token: str):
     """
     # 🛡️ SECURITY: Rate-limit signature submissions (anti-abuse)
     from django.core.cache import cache as _cache
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    client_ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR', '')
+    from core.utils import get_client_ip
+    client_ip = get_client_ip(request)
     sig_key = f"ratelimit:signature:{client_ip}"
     sig_count = _cache.get(sig_key, 0)
     if sig_count >= 10:  # max 10 signature attempts per hour per IP

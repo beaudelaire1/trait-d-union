@@ -12,6 +12,7 @@ import time
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django_otp import devices_for_user
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 
@@ -56,7 +57,10 @@ class Command(BaseCommand):
                 self.stdout.write('Aucun secret TOTP n’est affiché. Utilisez --reset seulement si nécessaire.')
                 return
 
-            deleted, _ = devices.delete()
+            # Recovery codes too: any confirmed factor left would block enrolment.
+            factors = list(devices_for_user(user, confirmed=None))
+            for factor in factors:
+                factor.delete()
             new_device = TOTPDevice.objects.create(
                 user=user,
                 name='Microsoft Authenticator (en attente)',
@@ -65,7 +69,7 @@ class Command(BaseCommand):
             )
             self.stdout.write(
                 self.style.WARNING(
-                    f'RECOVERY user={username}: {deleted} ancien(s) appareil(s) supprimé(s), '
+                    f'RECOVERY user={username}: {len(factors)} ancien(s) facteur(s) supprimé(s), '
                     f'nouvel appareil id={new_device.pk} EN ATTENTE de confirmation.'
                 )
             )

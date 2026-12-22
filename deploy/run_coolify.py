@@ -70,8 +70,8 @@ commands = [
     [sys.executable, "manage.py", "qcluster"],
 ]
 
-# TOTP maintenance (lockout reset, optional one-shot re-enrolment). Never block
-# the web server from starting if it fails.
+# Optional one-shot TOTP re-enrolment (TOTP_RESET_USER / TOTP_RESET_DATE). Never
+# block the web server from starting if it fails.
 try:
     subprocess.run([sys.executable, "manage.py", "totp_startup"], check=True, timeout=120)
 except (subprocess.SubprocessError, OSError) as exc:
