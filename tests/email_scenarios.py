@@ -397,11 +397,16 @@ def newsletter_article():
 
 # ── Comptes (django-allauth), via les vraies vues ────────────────────────────
 
+def _post_signup(email):
+    """L'inscription publique est fermée : on l'ouvre pour contrôler ces emails."""
+    with patch('core.adapters.InvitationOnlyAccountAdapter.is_open_for_signup', return_value=True):
+        Client().post('/accounts/signup/', {
+            'email': email, 'password1': 'Fact1ce!Pass-2026', 'password2': 'Fact1ce!Pass-2026',
+        })
+
+
 def account_signup():
-    Client().post('/accounts/signup/', {
-        'email': 'nouveau@exemple.test',
-        'password1': 'Fact1ce!Pass-2026', 'password2': 'Fact1ce!Pass-2026',
-    })
+    _post_signup('nouveau@exemple.test')
 
 
 def account_confirm_email():
@@ -426,10 +431,7 @@ def account_already_exists():
 
     user = make_user()
     EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
-    Client().post('/accounts/signup/', {
-        'email': user.email,
-        'password1': 'Fact1ce!Pass-2026', 'password2': 'Fact1ce!Pass-2026',
-    })
+    _post_signup(user.email)
 
 
 SCENARIOS = {

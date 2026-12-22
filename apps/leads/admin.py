@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils import timezone
 from .models import Lead, LeadStatus, EmailSubscriber, NewsletterCampaign
-from .email_models import EmailTemplate, EmailComposition
+from .email_models import BulkEmailRecipient, EmailTemplate, EmailComposition
 
 
 @admin.register(Lead)
@@ -226,6 +226,18 @@ class EmailTemplateAdmin(admin.ModelAdmin):
     )
 
 
+class BulkEmailRecipientInline(admin.TabularInline):
+    """Suivi, en lecture seule, des destinataires d'un envoi groupé."""
+    model = BulkEmailRecipient
+    fields = ('email', 'status', 'updated_at')
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(EmailComposition)
 class EmailCompositionAdmin(admin.ModelAdmin):
     list_display = ('subject', 'status_badge', 'to_emails_short', 'created_by', 'created_at', 'compose_link')
@@ -235,10 +247,13 @@ class EmailCompositionAdmin(admin.ModelAdmin):
     ordering = ('-created_at',)
     date_hierarchy = 'created_at'
     change_list_template = 'admin/leads/emailcomposition/change_list.html'
+    inlines = [BulkEmailRecipientInline]
     
     def status_badge(self, obj):
         if obj.is_draft:
             return format_html('<span style="color: orange;">📝 Brouillon</span>')
+        if obj.sent_at is None:
+            return format_html('<span style="color: #0B2DFF;">⏳ Envoi en cours</span>')
         return format_html('<span style="color: green;">✓ Envoyé</span>')
     status_badge.short_description = "Statut"
     
