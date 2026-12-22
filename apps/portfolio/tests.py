@@ -1,5 +1,5 @@
 """Tests for the portfolio app."""
-from django.test import TestCase, Client
+from django.test import TestCase, Client, SimpleTestCase
 from django.urls import reverse
 
 from apps.portfolio.models import Project, ProjectType
@@ -169,3 +169,60 @@ class ProjectDetailViewTest(TestCase):
         url = reverse('portfolio:detail', kwargs={'slug': 'nonexistent'})
         response = self.client.get(url)
         self.assertEqual(response.status_code, 404)
+
+
+class SafeHtmlFilterTest(SimpleTestCase):
+    """Le filtre qui met en forme les textes des fiches.
+
+    Une fiche saisie à la main dans l'admin arrive souvent en texte brut :
+    ses paragraphes ne sont que des lignes vides. Sans mise en forme, la
+    page les affiche d'un seul tenant, sans le moindre retour à la ligne.
+    """
+
+    def test_texte_brut_devient_des_paragraphes(self):
+        """Les lignes vides d'un texte brut deviennent des paragraphes."""
+        rendu = safe_html_filter("Premier bloc.\n\nDeuxième bloc.\n\nTroisième.")
+        self.assertEqual(rendu.count("<p>"), 3)
+
+    def test_html_deja_structure_reste_intact(self):
+        """Un texte déjà balisé n'est pas remis en forme une seconde fois."""
+        for source in ("<p>Un</p><p>Deux</p>", "<ul><li>Un</li></ul>", "Un<br>Deux"):
+            with self.subTest(source=source):
+                self.assertEqual(safe_html_filter(source), source)
+
+    def test_le_gras_survit_a_la_mise_en_forme(self):
+        """Les balises en ligne d'un texte brut sont conservées."""
+        rendu = safe_html_filter("Du <strong>gras</strong>.\n\nUn second bloc.")
+        self.assertIn("<strong>gras</strong>", rendu)
+        self.assertEqual(rendu.count("<p>"), 2)
+
+    def test_le_texte_brut_reste_assaini(self):
+        """La mise en forme ne court-circuite pas l'assainissement."""
+        rendu = safe_html_filter("Bonjour\n\n<script>alert(1)</script>\n\nAu revoir")
+        self.assertNotIn("script", rendu)
+        self.assertIn("Bonjour", rendu)
+        self.assertIn("Au revoir", rendu)
+
+    def test_valeur_vide(self):
+        """Une valeur vide ne produit pas un paragraphe fantôme."""
+        self.assertEqual(safe_html_filter(""), "")
+        self.assertEqual(safe_html_filter(None), "")
+
+    def test_pasted_paragraphs_have_breakable_word_spaces(self):
+        for space in ("&nbsp;", "&#160;", "&#0160;", "&#xA0;", "\u00a0"):
+            with self.subTest(space=space):
+                source = f"<p>Les{space}responsables{space}tiennent leurs listes.</p>"
+                self.assertEqual(
+                    safe_html_filter(source),
+                    "<p>Les responsables tiennent leurs listes.</p>",
+                )
+
+    def test_spaces_preserve_rich_text_and_escaped_markup(self):
+        source = '<p onclick="alert(1)">Du&nbsp;<strong>texte</strong> &amp; &lt;code&gt;.</p>'
+        self.assertEqual(
+            safe_html_filter(source),
+            "<p>Du <strong>texte</strong> &amp; &lt;code&gt;.</p>",
+        )
+
+    def test_plain_text_spaces_remain_breakable(self):
+        self.assertEqual(plain_text_filter("<p>Un&nbsp;texte&#xA0;lisible</p>"), "Un texte lisible")
