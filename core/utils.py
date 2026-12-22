@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import ipaddress
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 
@@ -71,13 +71,46 @@ def get_client_ip(request) -> str:
 
 
 def num2words_fr(value: Decimal) -> str:
-    """Convertit un montant décimal en toutes lettres (français).
+    """Convertit un nombre décimal en toutes lettres (français).
 
-    Utilise ``num2words`` si disponible, sinon retourne la valeur
-    formatée en français (virgule comme séparateur décimal).
+    La partie décimale est lue comme un nombre à deux chiffres : ``24.48``
+    donne « vingt-quatre virgule quarante-huit », et non « quatre huit ».
+    Pour un montant, utiliser ``amount_to_words_fr``.
     """
     try:
         from num2words import num2words
-        return num2words(value, lang='fr')
     except ImportError:
         return str(value).replace(".", ",")
+
+    amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = "moins " if amount < 0 else ""
+    integer_part, decimal_part = divmod(int(abs(amount) * 100), 100)
+    words = f"{sign}{num2words(integer_part, lang='fr')}"
+    if not decimal_part:
+        return words
+    zero = "zéro " if decimal_part < 10 else ""
+    return f"{words} virgule {zero}{num2words(decimal_part, lang='fr')}"
+
+
+def amount_to_words_fr(value: Decimal) -> str:
+    """Convertit un montant en euros et centimes, en toutes lettres.
+
+    - 24.48 -> « vingt-quatre euros et quarante-huit centimes »
+    - 1.01  -> « un euro et un centime »
+    - 50.00 -> « cinquante euros »
+    """
+    amount = Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    sign = "moins " if amount < 0 else ""
+    euros, centimes = divmod(int(abs(amount) * 100), 100)
+
+    try:
+        from num2words import num2words
+    except ImportError:
+        return f"{sign}{abs(amount):.2f} euros".replace(".", ",")
+
+    # « un million d'euros », mais « un million cent euros »
+    link = " d'" if euros and euros % 1_000_000 == 0 else " "
+    words = f"{sign}{num2words(euros, lang='fr')}{link}euro{'s' if euros > 1 else ''}"
+    if centimes:
+        words += f" et {num2words(centimes, lang='fr')} centime{'s' if centimes > 1 else ''}"
+    return words

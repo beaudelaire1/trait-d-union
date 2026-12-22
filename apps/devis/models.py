@@ -28,10 +28,10 @@ from services.models import Service
 from typing import List
 
 
-def _num2words_fr(v: Decimal) -> str:
-    """Montant en toutes lettres (FR). Délègue à core.utils."""
-    from core.utils import num2words_fr
-    return num2words_fr(v)
+def _amount_to_words_fr(v: Decimal) -> str:
+    """Montant en euros et centimes, en toutes lettres. Délègue à core.utils."""
+    from core.utils import amount_to_words_fr
+    return amount_to_words_fr(v)
 
 
 # Client model removed — use clients.ClientProfile instead.
@@ -284,7 +284,7 @@ class Quote(models.Model):
 
     def amount_letter(self):
         """Montant TTC en toutes lettres (affiché sur le PDF devis)."""
-        return f"{_num2words_fr(self.total_ttc).title()} euros"
+        return _amount_to_words_fr(self.total_ttc).title()
 
     def __str__(self) -> str:
         return f"Devis {self.number or ''} pour {self.client.full_name}"

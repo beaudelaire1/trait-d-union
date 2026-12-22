@@ -27,10 +27,10 @@ from django.conf import settings
 from django.core.files.base import ContentFile
 
 
-def _num2words_fr(v: Decimal) -> str:
-    """Montant en toutes lettres (FR). Délègue à core.utils."""
-    from core.utils import num2words_fr
-    return num2words_fr(v)
+def _amount_to_words_fr(v: Decimal) -> str:
+    """Montant en euros et centimes, en toutes lettres. Délègue à core.utils."""
+    from core.utils import amount_to_words_fr
+    return amount_to_words_fr(v)
 
 
 def _money(value: Decimal) -> str:
@@ -572,8 +572,8 @@ class PDFInvoiceGenerator:
             c.setFillColor(COLOR_PRIMARY)
             c.setFont(font_main, 8)
             try:
-                words = _num2words_fr(self.total_ttc)  # type: ignore
-                c.drawString(x0, y - 8 * mm, f"Montant en toutes lettres : {words} euros")
+                words = _amount_to_words_fr(self.total_ttc)  # type: ignore
+                c.drawString(x0, y - 8 * mm, f"Montant en toutes lettres : {words}")
                 y -= (LINE_H_TEXT + 6 * mm)
             except Exception:
                 y -= 4 * mm
