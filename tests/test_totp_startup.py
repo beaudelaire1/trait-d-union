@@ -1,7 +1,9 @@
-"""totp_startup: lockout reset and one-shot env-driven TOTP reset."""
+"""totp_startup: one-shot env-driven TOTP reset, OTP protections left alone."""
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.utils import timezone
@@ -20,12 +22,12 @@ def _date(dt):
     return timezone.localtime(dt).strftime('%Y-%m-%d %H:%M')
 
 
-def test_clears_lockout_without_reset(device, monkeypatch):
+def test_restart_keeps_lockout(device, monkeypatch):
     monkeypatch.delenv('TOTP_RESET_USER', raising=False)
     device.throttle_increment()
     call_command('totp_startup')
     device.refresh_from_db()
-    assert device.throttling_failure_count == 0
+    assert device.throttling_failure_count == 1
     assert device.confirmed
 
 
@@ -50,3 +52,9 @@ def test_reset_requires_valid_date(device, monkeypatch):
     monkeypatch.setenv('TOTP_RESET_DATE', 'demain')
     call_command('totp_startup')
     assert TOTPDevice.objects.filter(pk=device.pk, confirmed=True).exists()
+
+
+def test_postdeploy_script_does_not_touch_otp_devices():
+    script = (Path(settings.BASE_DIR) / 'coolify-postdeploy.sh').read_text(encoding='utf-8')
+    assert 'TOTPDevice' not in script
+    assert 'throttling' not in script

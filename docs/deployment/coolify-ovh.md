@@ -65,6 +65,21 @@ Le script applique les migrations et normalise les enregistrements django-allaut
 
 Après la première création du compte administrateur, supprimer `DJANGO_SUPERUSER_PASSWORD` des variables Coolify.
 
+### Récupérer un accès admin (TOTP perdu ou bloqué)
+
+Un déploiement ne lève pas les blocages TOTP et ne modifie pas la tolérance des appareils. Pour réenrôler un compte, lancer `python manage.py setup_totp <compte> --reset` ou définir dans Coolify, puis redéployer :
+
+```env
+TOTP_RESET_USER=<compte>
+TOTP_RESET_DATE=2026-01-31 15:00
+```
+
+La date est l'heure de Paris au moment du réglage. Tous les facteurs du compte sont supprimés, codes de secours compris. Retirer les deux variables ensuite.
+
+### Adresse IP des visiteurs
+
+Les limites de tentatives utilisent l'adresse ajoutée par le reverse proxy, joint par le réseau privé. Si un CDN est placé devant le site, déclarer ses plages dans `TRUSTED_PROXY_CIDRS` en plus des plages privées de `core/utils.py`. Sinon, tous les visiteurs partageront les mêmes limites.
+
 ## 5. Tâches planifiées
 
 Créer les Scheduled Tasks sur **la même application**, pas comme services supplémentaires.

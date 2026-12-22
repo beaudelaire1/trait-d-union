@@ -33,12 +33,34 @@ class TestGetClientIp:
         request.META['REMOTE_ADDR'] = '192.168.1.1'
         assert get_client_ip(request) == '192.168.1.1'
 
-    def test_prefers_x_forwarded_for(self):
+    def test_uses_entry_added_by_the_proxy(self):
         from core.utils import get_client_ip
         request = HttpRequest()
         request.META['REMOTE_ADDR'] = '10.0.0.1'
         request.META['HTTP_X_FORWARDED_FOR'] = '203.0.113.50, 70.41.3.18, 150.172.238.178'
-        # Must only trust the FIRST entry
+        # Only the LAST entry was written by our proxy; the client chose the others.
+        assert get_client_ip(request) == '150.172.238.178'
+
+    def test_skips_internal_proxies(self):
+        from core.utils import get_client_ip
+        request = HttpRequest()
+        request.META['REMOTE_ADDR'] = '172.18.0.3'
+        request.META['HTTP_X_FORWARDED_FOR'] = '8.8.8.8, 203.0.113.50, 10.0.0.2'
+        assert get_client_ip(request) == '203.0.113.50'
+
+    def test_ignores_header_from_untrusted_peer(self):
+        from core.utils import get_client_ip
+        request = HttpRequest()
+        request.META['REMOTE_ADDR'] = '203.0.113.50'
+        request.META['HTTP_X_FORWARDED_FOR'] = '8.8.8.8'
+        assert get_client_ip(request) == '203.0.113.50'
+
+    @override_settings(TRUSTED_PROXY_CIDRS=['10.0.0.0/8', '198.51.100.0/24'])
+    def test_trusted_proxies_are_configurable(self):
+        from core.utils import get_client_ip
+        request = HttpRequest()
+        request.META['REMOTE_ADDR'] = '::ffff:10.0.0.1'
+        request.META['HTTP_X_FORWARDED_FOR'] = '8.8.8.8, 203.0.113.50, 198.51.100.7'
         assert get_client_ip(request) == '203.0.113.50'
 
     def test_truncates_to_45_chars(self):

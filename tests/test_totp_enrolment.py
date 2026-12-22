@@ -1,8 +1,10 @@
 """Security regressions: initial enrolment, confirmed secret protection, recovery."""
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.management import call_command
 from django_otp.oath import TOTP
+from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 User = get_user_model()
@@ -105,3 +107,47 @@ def test_explicit_console_recovery_creates_only_pending_factor(staff, capsys):
     output = capsys.readouterr().out
     assert previous.key not in output
     assert 'otpauth://' not in output
+
+
+@pytest.mark.django_db
+def test_password_cannot_add_totp_next_to_recovery_codes(client, staff):
+    credentials = {'username': staff.username, 'password': 'a-long-strong-password-123'}
+    # Pending device created before the recovery codes: the second step must refuse too.
+    assert client.post(QR, credentials).status_code == 200
+    pending = TOTPDevice.objects.get(user=staff)
+    StaticDevice.objects.create(user=staff, name='codes', confirmed=True)
+
+    assert client.post(QR, credentials).status_code == 409
+    assert client.post(VERIFY, {**credentials, 'token': otp_for(pending)}).status_code == 409
+    pending.refresh_from_db()
+    assert not pending.confirmed
+    assert 'otp_device_id' not in client.session
+
+
+@pytest.mark.django_db
+def test_console_recovery_unblocks_account_with_recovery_codes(client, staff):
+    TOTPDevice.objects.create(user=staff, confirmed=True)
+    StaticDevice.objects.create(user=staff, name='codes', confirmed=True)
+    call_command('setup_totp', staff.username, '--reset')
+    assert not StaticDevice.objects.filter(user=staff).exists()
+
+    credentials = {'username': staff.username, 'password': 'a-long-strong-password-123'}
+    assert client.post(QR, credentials).status_code == 200
+    pending = TOTPDevice.objects.get(user=staff)
+    assert client.post(VERIFY, {**credentials, 'token': otp_for(pending)}).status_code == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('url', [QR, '/tus-gestion-secure/login/'])
+def test_forged_forwarded_for_does_not_reset_attempt_limit(client, staff, url):
+    cache.clear()
+    statuses = [
+        client.post(
+            url, {'username': staff.username, 'password': 'bad'},
+            HTTP_X_FORWARDED_FOR=f'8.8.4.{i}, 203.0.113.50',
+        ).status_code
+        for i in range(11)
+    ]
+    cache.clear()
+    assert statuses[0] != 429
+    assert statuses[-1] == 429

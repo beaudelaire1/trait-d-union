@@ -115,8 +115,8 @@ def invoice_create_checkout(request, token: str):
     """
     # 🛡️ SECURITY: Rate-limit checkout session creation per IP (anti-abuse)
     from django.core.cache import cache as _cache
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-    client_ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR', '')
+    from core.utils import get_client_ip
+    client_ip = get_client_ip(request)
     checkout_key = f"ratelimit:inv_checkout:{client_ip}"
     try:
         checkout_count = _cache.get(checkout_key, 0)

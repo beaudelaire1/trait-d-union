@@ -1,7 +1,7 @@
 """Container-startup TOTP maintenance for Coolify (no terminal needed).
 
-Always clears failed-attempt lockouts. When both variables are set in Coolify,
-also performs a one-shot ``setup_totp --reset`` for that user:
+Does nothing unless both variables are set in Coolify; then performs a one-shot
+``setup_totp --reset`` for that user:
 
     TOTP_RESET_USER=admin_tus
     TOTP_RESET_DATE=2026-10-08 15:00     # Europe/Paris, "now" when you set it
@@ -9,6 +9,9 @@ also performs a one-shot ``setup_totp --reset`` for that user:
 The reset only happens if every TOTP device of the user was created before
 TOTP_RESET_DATE. The new pending device is created after it, so later restarts
 do nothing even if the variables are left in place (remove them anyway).
+
+Failed-attempt lockouts are never cleared here: a restart must not give an
+attacker fresh guesses. The reset above also recovers a locked-out account.
 """
 import os
 from datetime import datetime
@@ -21,15 +24,9 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 
 
 class Command(BaseCommand):
-    help = 'Clear TOTP lockouts and apply a one-shot reset requested via environment variables.'
+    help = 'Apply a one-shot TOTP reset requested via environment variables.'
 
     def handle(self, *args, **options):
-        unlocked = TOTPDevice.objects.filter(throttling_failure_count__gt=0).update(
-            throttling_failure_count=0,
-            throttling_failure_timestamp=None,
-        )
-        self.stdout.write(f'[TUS] TOTP throttling reset: {unlocked}')
-
         username = os.environ.get('TOTP_RESET_USER', '').strip()
         raw_date = os.environ.get('TOTP_RESET_DATE', '').strip()
         if not username:
