@@ -57,6 +57,11 @@ INTERNAL_ROUTES = sorted(
 )
 
 
+def _token(device):
+    totp = TOTP(device.bin_key, device.step, device.t0, device.digits, device.drift)
+    return str(totp.token()).zfill(device.digits)
+
+
 def _is_login_redirect(response):
     return response.status_code == 302 and response['Location'].startswith(LOGIN)
 
@@ -149,6 +154,8 @@ def test_exempt_routes_stay_reachable_without_otp(client, staff):
     assert client.get(PREFIX + 'session-ping/').status_code == 204
     credentials = {'username': staff.username, 'password': PASSWORD}
     assert client.post(PREFIX + 'totp-qr/', credentials).status_code == 200
+    # Sans code : refus de la vue elle-même, pas une redirection.
+    assert client.post(PREFIX + 'totp-verify/', credentials).status_code == 400
 
 
 @pytest.mark.django_db
@@ -172,12 +179,38 @@ def test_allauth_session_needs_otp_then_returns_to_page(client, staff):
     response = client.get(target)
     assert response['Location'] == f'{LOGIN}?next={target}'
 
-    totp = TOTP(device.bin_key, device.step, device.t0, device.digits, device.drift)
     response = client.post(response['Location'], {
         'username': staff.username, 'password': PASSWORD, 'next': target,
-        'otp_device': device.persistent_id,
-        'otp_token': str(totp.token()).zfill(device.digits),
+        'otp_token': _token(device),
     })
     assert response.status_code == 302
     assert response['Location'] == target
     assert client.get(target).status_code == 200
+
+
+@pytest.mark.django_db
+def test_first_enrolment_opens_the_back_office(client, staff):
+    """Un staff sans appareil peut s'enrôler, puis atteint les pages protégées."""
+    client.force_login(staff)
+    assert _is_login_redirect(client.get(PREFIX + 'dashboard/'))
+
+    credentials = {'username': staff.username, 'password': PASSWORD}
+    client.post(PREFIX + 'totp-qr/', credentials)
+    device = TOTPDevice.objects.get(user=staff)
+    response = client.post(
+        PREFIX + 'totp-verify/', {**credentials, 'token': _token(device)},
+    )
+    assert response.status_code == 200
+    assert client.get(PREFIX + 'dashboard/').status_code == 200
+    assert client.get('/factures/archive/').status_code == 200
+
+
+@pytest.mark.django_db
+def test_password_alone_never_reveals_an_active_factor(client, staff):
+    """Sans cela, le mot de passe suffirait à recréer le second facteur."""
+    TOTPDevice.objects.create(user=staff, name='app', confirmed=True)
+    response = client.post(
+        PREFIX + 'totp-qr/', {'username': staff.username, 'password': PASSWORD},
+    )
+    assert response.status_code == 409
+    assert response['Content-Type'] == 'application/json'
