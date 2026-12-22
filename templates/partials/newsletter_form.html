@@ -26,6 +26,8 @@ Variants: "footer" (default, compact), "article" (larger, post-article CTA)
         <form hx-post="{% url 'leads:newsletter_subscribe' %}"
               hx-target="#nl-result-article"
               hx-swap="innerHTML"
+              hx-disabled-elt="find button"
+              data-swap-errors
               class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
             {% csrf_token %}
             <input type="hidden" name="source" value="{{ source|default:'article' }}">
@@ -49,6 +51,8 @@ Variants: "footer" (default, compact), "article" (larger, post-article CTA)
     <form hx-post="{% url 'leads:newsletter_subscribe' %}"
           hx-target="#nl-result-footer"
           hx-swap="innerHTML"
+          hx-disabled-elt="find button"
+          data-swap-errors
           class="flex gap-2">
         {% csrf_token %}
         <input type="hidden" name="source" value="footer">

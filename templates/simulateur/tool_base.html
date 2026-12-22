@@ -540,16 +540,8 @@
         });
     });
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@formkit/auto-animate@0.8.2/index.min.js" defer nonce="{{ request.csp_nonce }}" integrity="sha384-PE5F9U8PjcxPAZWK70TgrY2q+Cy2nq9qDCGgnoAuqimU9xgAHW3vWlJo0U92mpBB" crossorigin="anonymous"></script>
 <script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function() {
-    /* ── Auto Animate: auto-apply to [data-animate] containers ── */
-    if (window.autoAnimate) {
-        document.querySelectorAll('[data-animate]').forEach(function(el) {
-            autoAnimate(el, { duration: 300, easing: 'ease-in-out' });
-        });
-    }
-
     /* ── Intersection Observer for entrance animations ── */
     const observer = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
