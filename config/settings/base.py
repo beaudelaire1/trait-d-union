@@ -580,7 +580,7 @@ AUTHENTICATION_BACKENDS = [
 # Allauth settings
 ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'password1*', 'password2*']
-ACCOUNT_ALLOW_REGISTRATION = False  # Désactive l'inscription publique (accès sur invitation uniquement)
+ACCOUNT_ADAPTER = 'core.adapters.InvitationOnlyAccountAdapter'  # Pas d'inscription publique (accès sur invitation)
 ACCOUNT_EMAIL_VERIFICATION = 'mandatory'  # 🛡️ SECURITY: force email verification before access
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_SESSION_REMEMBER = True
