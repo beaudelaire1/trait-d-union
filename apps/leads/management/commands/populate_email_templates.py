@@ -5,14 +5,7 @@ from apps.leads.email_models import EmailTemplate, EmailTemplateCategory
 
 # Signature commune pour tous les emails
 SIGNATURE = '''
-<hr style="border: none; border-top: 1px solid rgba(246, 247, 251, 0.1); margin: 30px 0;">
-<p style="margin: 0;"><strong>L'équipe Trait d'Union Studio</strong></p>
-<p style="margin: 5px 0; color: rgba(246, 247, 251, 0.7);"><em>Architecture Digitale</em></p>
-<p style="margin: 10px 0;">
-    🌐 <a href="https://traitdunion.studio" style="color: #0B2DFF;">traitdunion.studio</a><br>
-    📧 <a href="mailto:contact@traitdunion.studio" style="color: #0B2DFF;">contact@traitdunion.studio</a><br>
-    📞 <a href="tel:+594694358041" style="color: #0B2DFF;">+594 694 35 80 41</a>
-</p>
+<p><strong>L'équipe Trait d'Union Studio</strong></p>
 '''
 
 

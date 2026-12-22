@@ -21,6 +21,8 @@ from typing import Optional
 from django.conf import settings
 from django.core.mail import EmailMessage
 
+from .email_rendering import build_html_message, html_to_text
+
 logger = logging.getLogger(__name__)
 
 
@@ -67,6 +69,7 @@ class BrevoEmailService:
         reply_to: Optional[str] = None,
         attachments: Optional[list[dict]] = None,
         tags: Optional[list[str]] = None,
+        text_content: Optional[str] = None,
     ) -> dict:
         """
         Envoie un email transactionnel via Brevo.
@@ -81,6 +84,7 @@ class BrevoEmailService:
             reply_to: Adresse de réponse (optionnel)
             attachments: Liste de pièces jointes [{'name': 'file.pdf', 'content': bytes}]
             tags: Tags pour le tracking (optionnel)
+            text_content: Version texte (optionnel, tirée du HTML par défaut)
 
         Returns:
             dict avec 'success': bool et 'message_id' ou 'error'
@@ -113,6 +117,7 @@ class BrevoEmailService:
                 ),
                 subject=subject,
                 html_content=html_content,
+                text_content=text_content or html_to_text(html_content),
             )
 
             # Réponse personnalisée
@@ -331,25 +336,30 @@ def send_simple_email(
     try:
         _from_email = from_email or getattr(settings, 'DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
         
-        email = EmailMessage(
-            subject=subject,
-            body=html_body or text_body,
-            from_email=_from_email,
-            to=[to_email],
-            bcc=bcc,
-        )
-        
         if html_body:
-            email.content_subtype = 'html'
-        
-        if attachments:
-            for att in attachments:
+            email = build_html_message(
+                subject=subject,
+                html=html_body,
+                from_email=_from_email,
+                to=[to_email],
+                bcc=bcc,
+                attachments=attachments,
+            )
+        else:
+            email = EmailMessage(
+                subject=subject,
+                body=text_body,
+                from_email=_from_email,
+                to=[to_email],
+                bcc=bcc,
+            )
+            for att in attachments or []:
                 email.attach(
                     att.get('name', 'attachment'),
                     att.get('content', b''),
                     att.get('mime_type', 'application/octet-stream')
                 )
-        
+
         return email.send(fail_silently=True) > 0
         
     except Exception as e:

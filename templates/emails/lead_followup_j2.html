@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block title %}Votre projet : des questions ?{% endblock %}
+{% block preheader %}Un détail à préciser sur votre projet ? Nous sommes à votre écoute.{% endblock %}
+{% block content %}
+<h1>Avez-vous des questions sur votre projet&nbsp;?</h1>
+<p>Bonjour{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Vous nous avez contactés il y a quelques jours au sujet de votre projet. Si vous avez une question ou une précision à ajouter, nous serons heureux d'en parler avec vous.</p>
+<p>Si le moment n'est pas le bon, aucun souci&nbsp;: nous restons disponibles quand vous serez prêt.</p>
+{% include "emails/partials/button.html" with url=contact_url label="Reprendre la conversation" only %}
+<p class="em-muted">Vous pouvez aussi répondre directement à cet email.</p>
+{% endblock %}

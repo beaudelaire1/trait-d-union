@@ -1,0 +1,9 @@
+{% load email_ui %}{% autoescape off %}{% email_brand as brand %}Bonjour,
+
+{% block content %}{% endblock content %}
+
+--
+{{ brand.name }}
+{{ brand.address }}, {{ brand.city }}, {{ brand.region }}
+{{ brand.email }}
+{{ brand.site_url }}{% endautoescape %}

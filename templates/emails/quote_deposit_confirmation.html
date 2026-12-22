@@ -1,49 +1,11 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: #2563eb; color: white; padding: 20px; text-align: center; }
-        .content { padding: 30px 20px; background: #f9fafb; }
-        .button { display: inline-block; padding: 12px 24px; background: #2563eb; color: white; text-decoration: none; border-radius: 4px; margin: 20px 0; }
-        .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 14px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1>Paiement reçu ✓</h1>
-        </div>
-        
-        <div class="content">
-            <p>Bonjour {{ client_name }},</p>
-            
-            <p>Nous avons bien reçu votre paiement d'acompte pour le <strong>devis {{ quote_number }}</strong>.</p>
-            
-            <p><strong>🎉 Votre projet démarre !</strong></p>
-            
-            <p>Nous sommes ravis de commencer à travailler sur votre projet. Vous recevrez régulièrement des mises à jour sur l'avancement.</p>
-            
-            <p>Vous pouvez suivre votre projet depuis votre Écosystème TUS :</p>
-            
-            <a href="{{ site_url }}/ecosysteme-tus/" class="button">Accéder à mon écosystème</a>
-            
-            <p>Si vous avez des questions, n'hésitez pas à nous contacter.</p>
-            
-            <p>Cordialement,<br>
-            <strong>L'équipe Trait d'Union Studio</strong></p>
-        </div>
-        
-        <div class="footer">
-            <p>Trait d'Union Studio<br>
-            258 Av Justin Catayée, Rte de la Madeleine<br>
-            97300 Cayenne, Guyane<br>
-            Tél : +594 695 35 80 41<br>
-            Email : contact@traitdunion.studio<br>
-            Web : {{ site_url }}</p>
-        </div>
-    </div>
-</body>
-</html>
+{% extends "emails/base.html" %}
+{% block title %}Votre acompte est bien reçu{% endblock %}
+{% block preheader %}Devis {{ quote_number }} : votre projet peut démarrer.{% endblock %}
+{% block content %}
+<h1>Votre acompte est bien reçu</h1>
+<p>Bonjour{% if client_name %} {{ client_name }}{% endif %},</p>
+<p>Nous avons bien reçu votre paiement d'acompte pour le devis <strong style="white-space:nowrap;">{{ quote_number }}</strong>. Votre projet démarre.</p>
+<p>Nous vous tiendrons régulièrement informé de son avancement. Vous pouvez aussi le suivre à tout moment dans votre espace client.</p>
+{% include "emails/partials/button.html" with url=site_url|add:"/ecosysteme-tus/" label="Accéder à mon espace client" only %}
+<p>Cordialement,<br><strong>L'équipe Trait d'Union Studio</strong></p>
+{% endblock %}

@@ -320,8 +320,9 @@ def send_field_report(diag, actor=None):
     Retourne ``(ok: bool, detail: str)`` sans lever d'exception.
     """
     from django.conf import settings
-    from django.core.mail import EmailMultiAlternatives
     from django.template.loader import render_to_string
+
+    from core.services.email_rendering import build_html_message, site_base_url
 
     if not diag.results:
         return False, (
@@ -335,20 +336,18 @@ def send_field_report(diag, actor=None):
     filename, pdf_bytes = _render_field_pdf(diag)
     context = {
         "diag": diag,
-        "site_url": getattr(settings, "SITE_URL", "https://traitdunion.studio"),
+        "site_url": site_base_url(),
     }
     html_body = render_to_string("emails/field_diagnostic_report.html", context)
-    text_body = render_to_string("emails/field_diagnostic_report.txt", context)
     from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "contact@traitdunion.studio")
 
-    msg = EmailMultiAlternatives(
+    msg = build_html_message(
         subject=f"Votre diagnostic d'entreprise — {diag.company_name}",
-        body=text_body,
+        html=html_body,
         from_email=from_email,
         to=[diag.contact_email],
+        attachments=[{"name": filename, "content": pdf_bytes, "mime_type": "application/pdf"}],
     )
-    msg.attach_alternative(html_body, "text/html")
-    msg.attach(filename, pdf_bytes, "application/pdf")
 
     try:
         msg.send(fail_silently=False)

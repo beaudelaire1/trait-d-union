@@ -1,0 +1,72 @@
+{% load email_ui %}{% email_brand as brand %}<!DOCTYPE html>
+<html lang="fr" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{% block title %}{{ brand.name }}{% endblock %}</title>
+<!--[if mso]>
+<xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
+<style>body, table, td, h1, h2, h3, p, a, li { font-family: Arial, sans-serif !important; }</style>
+<![endif]-->
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+body { margin: 0; padding: 0; width: 100%; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+table { border-collapse: collapse; mso-table-lspace: 0; mso-table-rspace: 0; }
+@media (max-width: 620px) {
+  .em-outer { padding: 0 !important; }
+  .em-card { border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+  .em-pad { padding-left: 24px !important; padding-right: 24px !important; }
+  .em-content h1 { font-size: 23px !important; }
+  .em-button, .em-button a { display: block !important; width: auto !important; }
+  .em-button tbody, .em-button tr, .em-button td { display: block !important; }
+}
+@media (prefers-color-scheme: dark) {
+  .em-bg { background-color: #07080A !important; }
+  .em-card { background-color: #0D1016 !important; border-color: #262B38 !important; }
+  .em-content, .em-content p, .em-content li, .em-content td, .em-content div { color: #D9DDE8 !important; }
+  .em-content h1, .em-content h2, .em-content h3, .em-content strong, .em-content .em-strong { color: #F6F7FB !important; }
+  .em-content .em-muted, .em-footer, .em-footer p { color: #A3A9BA !important; }
+  .em-content a, .em-footer a { color: #8FA4FF !important; }
+  .em-content .em-button a { color: #FFFFFF !important; }
+  .em-content .em-line { border-color: #262B38 !important; }
+  .em-content .em-panel { background-color: #161B26 !important; }
+  .em-content .em-track { background-color: #262B38 !important; }
+  .em-content .em-rich * { color: #D9DDE8 !important; background-color: transparent !important; background-image: none !important; border-color: #343B4C !important; }
+  .em-content .em-rich a { color: #8FA4FF !important; }
+}
+</style>
+</head>
+<body class="em-bg" style="margin:0;padding:0;background-color:#F6F7FB;">
+<div data-text-skip style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#F6F7FB;mso-hide:all;">{% block preheader %}{% endblock %}{% for _ in "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" %}&nbsp;&zwnj;{% endfor %}</div>
+<table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F7FB" style="background-color:#F6F7FB;">
+<tr><td class="em-outer" align="center" style="padding:32px 12px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" class="em-card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background-color:#FFFFFF;border:1px solid #DFE3EC;border-collapse:separate;border-radius:12px;overflow:hidden;">
+  <tr data-text-skip><td class="em-pad" align="left" bgcolor="#07080A" style="padding:24px 40px 22px;background-color:#07080A;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+      <tr><td style="font-family:'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:21px;line-height:24px;font-weight:800;letter-spacing:.5px;color:#F6F7FB;white-space:nowrap;">TRAIT D'UNION</td></tr>
+      <tr><td style="padding:5px 0 6px;"><table role="presentation" width="116" cellpadding="0" cellspacing="0" border="0"><tr><td height="3" bgcolor="#0B2DFF" style="height:3px;line-height:3px;font-size:0;background-color:#0B2DFF;background-image:linear-gradient(90deg,#0B2DFF 0%,#2D5BFF 62%,#F6F7FB 100%);">&nbsp;</td></tr></table></td></tr>
+      <tr><td style="font-family:'Plus Jakarta Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;line-height:13px;font-weight:600;letter-spacing:3px;color:#C9CDD8;">STUDIO</td></tr>
+    </table>
+  </td></tr>
+  <tr><td class="em-pad em-content" align="left" style="padding:36px 40px 28px;">
+{% filter email_inline %}{% block content %}{% endblock %}{% endfilter %}
+  </td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+  <tr><td class="em-pad em-footer" align="left" style="padding:24px 40px 32px;font-family:'DM Sans','Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#5B6275;">
+    {% block reason %}{% endblock %}
+    <p style="margin:0;color:#5B6275;">{{ brand.name }}<br>{{ brand.address }}, {{ brand.city }}{% if brand.region %}, {{ brand.region }}{% endif %}<br><a href="mailto:{{ brand.email }}" style="color:#0B2DFF;text-decoration:none;">{{ brand.email }}</a>{% if brand.phone %} · {{ brand.phone }}{% endif %} · <a href="{{ brand.site_url }}" style="color:#0B2DFF;text-decoration:none;">{{ brand.site_label }}</a></p>
+  </td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>

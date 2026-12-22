@@ -1,0 +1,10 @@
+{% extends "emails/base.html" %}
+{% block title %}Votre projet est-il toujours d'actualité ?{% endblock %}
+{% block preheader %}C'est notre dernier message à ce sujet : à vous de voir.{% endblock %}
+{% block content %}
+<h1>Votre projet est-il toujours d'actualité&nbsp;?</h1>
+<p>Bonjour{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Si c'est le cas, nous serions ravis d'en discuter. Sinon, nous le comprenons parfaitement&nbsp;: c'est notre dernier message à ce sujet.</p>
+{% include "emails/partials/button.html" with url=contact_url label="Parler de mon projet" only %}
+<p>Dans tous les cas, nos ressources gratuites restent à votre disposition&nbsp;: <a href="{{ simulators_url }}">nos simulateurs</a> et <a href="{{ articles_url }}">nos articles</a>.</p>
+{% endblock %}

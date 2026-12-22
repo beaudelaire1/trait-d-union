@@ -1,0 +1,21 @@
+{% extends "emails/base.html" %}
+{% block title %}{% if is_reset %}Votre nouveau mot de passe temporaire{% else %}Votre espace client est ouvert{% endif %}{% endblock %}
+{% block preheader %}{% if is_reset %}Votre mot de passe a été réinitialisé. Voici de quoi vous reconnecter.{% else %}Vos identifiants pour suivre votre projet, vos devis et vos factures.{% endif %}{% endblock %}
+{% block content %}
+{% if is_reset %}
+<h1>Votre nouveau mot de passe temporaire</h1>
+<p>Bonjour{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Le mot de passe de votre espace client a été réinitialisé. Voici vos nouveaux identifiants&nbsp;:</p>
+{% else %}
+<h1>Votre espace client est ouvert</h1>
+<p>Bonjour{% if first_name %} {{ first_name }}{% endif %},</p>
+<p>Votre espace client Trait d'Union Studio est accessible{% if context_label %} ({{ context_label }}){% endif %}. Vous y suivez votre projet et y retrouvez vos devis et vos factures.</p>
+{% endif %}
+<table role="presentation" class="em-rows" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+{% include "emails/partials/row.html" with label="Adresse email" value=email only %}
+{% include "emails/partials/row.html" with label="Mot de passe temporaire" value=temporary_password only %}
+</table>
+<p>À votre première connexion, vous choisirez votre propre mot de passe.</p>
+{% include "emails/partials/button.html" with url=login_url label="Accéder à mon espace client" only %}
+{% include "emails/partials/link_fallback.html" with url=login_url only %}
+{% endblock %}
