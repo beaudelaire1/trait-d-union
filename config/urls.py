@@ -4,7 +4,6 @@ from types import SimpleNamespace
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.sitemaps.views import x_robots_tag, _get_latest_lastmod
 from django.core.paginator import EmptyPage, PageNotAnInteger
 from django.http import Http404
@@ -16,12 +15,13 @@ from django_otp.admin import OTPAdminSite
 
 from apps.pages.healthz import healthz
 from config.sitemaps import StaticViewSitemap, PortfolioSitemap, ChroniquesSitemap
+from core.staff_access import verified_staff_required
 from core.views_session import session_ping
 from core.views_totp import totp_qr_code
 
 
 def _staff_protected_include(module):
-    """Wrap all views from an included module with staff_member_required."""
+    """Wrap all views from an included module with verified_staff_required."""
     result = include(module)
     # include() may return a 2-tuple (urlpatterns, app_ns) or 3-tuple
     if len(result) == 3:
@@ -34,7 +34,7 @@ def _staff_protected_include(module):
         url_patterns = url_patterns.urlpatterns
     for pattern in url_patterns:
         if isinstance(pattern, URLPattern) and pattern.callback:
-            pattern.callback = staff_member_required(pattern.callback)
+            pattern.callback = verified_staff_required(pattern.callback)
     return url_patterns, app_ns, inst_ns
 
 # 🛡️ SECURITY: OTP-protected admin site (2FA required for all staff)
@@ -138,7 +138,7 @@ urlpatterns = [
     # Client portal (Phase 4)
     path('ecosysteme-tus/', include('apps.clients.urls')),
     path('accounts/', include('allauth.urls')),
-    # TinyMCE — 🛡️ SECURITY: restricted to authenticated staff only
+    # TinyMCE — 🛡️ SECURITY: restricted to OTP-verified staff only
     path('tinymce/', _staff_protected_include('tinymce.urls')),
     # SEO
     path('sitemap.xml', canonical_sitemap_view, name='sitemap'),

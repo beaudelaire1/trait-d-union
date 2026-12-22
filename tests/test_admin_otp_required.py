@@ -1,4 +1,4 @@
-"""La 2FA est exigée sur toutes les routes montées sous l'URL de l'admin."""
+"""La 2FA est exigée sur tout le back-office, sous l'URL admin et en dehors."""
 from urllib.parse import quote
 
 import pytest
@@ -28,15 +28,31 @@ def _paths(patterns, base='/'):
     for entry in patterns:
         if getattr(entry, 'app_name', None) == 'admin':
             continue  # admin.site.urls : déjà couvert par OTPAdminSite
-        path = base + str(entry.pattern).replace('<int:pk>', '999999')
+        path = base + str(entry.pattern).replace('<int:pk>', '999999').replace('<int:quote_id>', '999999')
         if isinstance(entry, URLPattern):
             yield path
         else:
             yield from _paths(entry.url_patterns, path)
 
 
+ALL_PATHS = list(_paths(get_resolver().url_patterns))
+
+# Vues du staff montées hors de l'URL admin : protégées une à une par
+# ``verified_staff_required``.
+BUSINESS_ROUTES = [
+    '/devis/telecharger/999999/',
+    '/devis/admin/999999/',
+    '/devis/service/999999/',
+    '/devis/admin/quote/999999/generate-pdf/',
+    '/factures/create/999999/',
+    '/factures/download/999999/',
+    '/factures/archive/',
+]
+TINYMCE_ROUTES = sorted(path for path in ALL_PATHS if path.startswith('/tinymce/'))
+OUTSIDE_ROUTES = BUSINESS_ROUTES + TINYMCE_ROUTES
+
 INTERNAL_ROUTES = sorted(
-    path for path in _paths(get_resolver().url_patterns)
+    path for path in ALL_PATHS
     if path.startswith(PREFIX) and path not in EXEMPT
 )
 
@@ -67,11 +83,13 @@ def test_route_inventory():
         assert PREFIX + module in INTERNAL_ROUTES
     assert PREFIX + 'emails/api/templates/999999/' in INTERNAL_ROUTES
     assert PREFIX + 'messaging/api/send/' in INTERNAL_ROUTES
+    assert set(BUSINESS_ROUTES) <= set(ALL_PATHS)
+    assert TINYMCE_ROUTES
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize('method', ['get', 'post'])
-@pytest.mark.parametrize('path', INTERNAL_ROUTES)
+@pytest.mark.parametrize('path', INTERNAL_ROUTES + OUTSIDE_ROUTES)
 def test_anonymous_is_redirected(client, path, method):
     response = getattr(client, method)(path)
     assert _is_login_redirect(response)
@@ -79,7 +97,7 @@ def test_anonymous_is_redirected(client, path, method):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize('method', ['get', 'post'])
-@pytest.mark.parametrize('path', INTERNAL_ROUTES)
+@pytest.mark.parametrize('path', INTERNAL_ROUTES + OUTSIDE_ROUTES)
 def test_unverified_staff_is_redirected(client, staff, path, method):
     client.force_login(staff)
     response = getattr(client, method)(path)
@@ -88,7 +106,7 @@ def test_unverified_staff_is_redirected(client, staff, path, method):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('path', INTERNAL_ROUTES)
+@pytest.mark.parametrize('path', INTERNAL_ROUTES + BUSINESS_ROUTES)
 def test_verified_staff_passes(client, staff, path):
     """Un 404/405 vient de la vue elle-même : le contrôle 2FA est franchi."""
     force_login_verified(client, staff)
@@ -102,6 +120,12 @@ def test_verified_staff_passes(client, staff, path):
 def test_verified_staff_sees_pages(client, staff, page):
     force_login_verified(client, staff)
     assert client.get(PREFIX + page).status_code == 200
+
+
+@pytest.mark.django_db
+def test_public_quote_page_stays_open(client):
+    """Le contrôle ne déborde pas sur les pages publiques du même module."""
+    assert client.get('/devis/nouveau/').status_code == 200
 
 
 @pytest.mark.django_db

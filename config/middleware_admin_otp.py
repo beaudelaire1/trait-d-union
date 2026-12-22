@@ -11,8 +11,9 @@ ajoutée plus tard sous l'admin est protégée d'office. Seules les routes de
 
 À placer APRÈS ``OTPMiddleware``, qui fournit ``user.is_verified()``.
 """
-from django.contrib.auth.views import redirect_to_login
 from django.urls import reverse
+
+from core.staff_access import is_verified_staff, redirect_to_admin_login
 
 # Routes nécessaires pour se connecter, enrôler un appareil ou se déconnecter.
 # Chacune fait son propre contrôle d'accès.
@@ -41,8 +42,6 @@ class AdminOTPRequiredMiddleware:
         if request.resolver_match.view_name in EXEMPT_VIEW_NAMES:
             return None
 
-        user = request.user
-        if user.is_active and user.is_staff and user.is_verified():
+        if is_verified_staff(request.user):
             return None
-
-        return redirect_to_login(request.get_full_path(), reverse('admin:login'))
+        return redirect_to_admin_login(request)

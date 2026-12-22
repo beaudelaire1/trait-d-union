@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import logging
 
-from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +11,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
 
 from services.models import Service
+from core.staff_access import verified_staff_required
 from .forms import QuoteRequestForm, QuoteAdminForm
 from .models import QuoteRequest, Quote, QuoteRequestPhoto, QuoteValidation
 from .invoice_actions import invoice_for_staff
@@ -90,7 +90,7 @@ def quote_success(request):
     return render(request, "devis/quote_success.html")
 
 
-@staff_member_required
+@verified_staff_required
 def download_quote_pdf(request, pk):
     """Download quote PDF - generates fresh PDF on demand.
     
@@ -111,7 +111,7 @@ def download_quote_pdf(request, pk):
         raise Http404("Impossible de générer le PDF du devis")
 
 
-@staff_member_required
+@verified_staff_required
 @require_http_methods(["GET", "POST"])
 def admin_quote_edit(request, pk):
     """Éditeur back-office simple : métadonnées devis + actions."""
@@ -148,7 +148,7 @@ def admin_quote_edit(request, pk):
     return render(request, "devis/admin_quote_edit.html", {"form": form, "quote": quote})
 
 
-@staff_member_required
+@verified_staff_required
 def service_info(request, pk):
     srv = get_object_or_404(Service, pk=pk)
     return JsonResponse({
@@ -159,7 +159,7 @@ def service_info(request, pk):
         "tax_rate": str(getattr(srv, "tax_rate", "")),
     })
 
-@staff_member_required
+@verified_staff_required
 @require_POST
 def admin_generate_quote_pdf(request, pk):
     quote = get_object_or_404(Quote, pk=pk)

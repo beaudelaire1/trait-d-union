@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from apps.devis.models import Quote
 from apps.factures.models import Invoice
 from apps.clients.models import ClientProfile
+from tests.otp import force_login_verified
 
 
 @pytest.fixture
@@ -128,7 +129,7 @@ class TestFacturesViews:
         assert response.status_code == 302
 
     def test_archive_loads_for_staff(self, client, staff_user):
-        client.force_login(staff_user)
+        force_login_verified(client, staff_user)
         response = client.get('/factures/archive/')
         assert response.status_code == 200
 
