@@ -1,10 +1,14 @@
 """Tests for devis views, factures views, email backends, payment email service."""
-import pytest
+from io import BytesIO
 from unittest.mock import patch
+
+import pytest
+from pypdf import PdfReader
 from django.test import override_settings
 from django.contrib.auth.models import User
+from django.utils import timezone
 
-from apps.devis.models import Quote
+from apps.devis.models import Quote, QuoteItem
 from apps.factures.models import Invoice
 from apps.clients.models import ClientProfile
 from tests.otp import force_login_verified
@@ -87,6 +91,55 @@ class TestQuotePublicPdf:
     def test_public_pdf_invalid_token(self, client):
         response = client.get('/devis/pdf/nonexistent-token/')
         assert response.status_code == 404
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("line_count", [1, 24])
+def test_quote_pdf_pagination(quote_fixture, line_count):
+    """Le pied de page doit se répéter sans masquer les prestations ni les signatures."""
+    QuoteItem.objects.bulk_create([
+        QuoteItem(
+            quote=quote_fixture,
+            description=f"Lot-{index:02d} " + "Conception et développement mobile. " * 3,
+            unit_price=100,
+        )
+        for index in range(line_count)
+    ])
+
+    pdf = PdfReader(BytesIO(quote_fixture.generate_pdf(attach=False)))
+    pages = ["".join(page.extract_text().split()) for page in pdf.pages]
+    if line_count == 1:
+        assert len(pages) == 1
+    else:
+        assert len(pages) > 1
+
+    for number, page in enumerate(pages, start=1):
+        assert f"Page{number}/{len(pages)}" in page
+    text = "".join(pages)
+    for index in range(line_count):
+        assert text.count(f"Lot-{index:02d}") == 1
+    assert "Sous-totalHT" in text
+    assert "Conditionsdepaiement" in text
+    assert "Bonpouraccord" in pages[-1]
+    assert "Signaturedel'émetteur" in pages[-1]
+    assert "Conditionsgénérales" in pages[-1]
+
+
+@pytest.mark.django_db
+def test_validated_quote_pdf_keeps_closing_blocks_together(quote_fixture):
+    """Signatures, validation OTP et conditions finissent sur la même page."""
+    QuoteItem.objects.bulk_create([
+        QuoteItem(quote=quote_fixture, description=f"Lot-{index:02d}", unit_price=100)
+        for index in range(30)
+    ])
+    quote_fixture.validated_at = timezone.now()
+
+    pdf = PdfReader(BytesIO(quote_fixture.generate_pdf(attach=False)))
+    last_page = "".join(pdf.pages[-1].extract_text().split())
+    assert len(pdf.pages) > 1
+    assert "Bonpouraccord" in last_page
+    assert "DEVISVALIDÉPARCODEOTP" in last_page
+    assert "Conditionsgénérales" in last_page
 
 
 @pytest.mark.django_db
