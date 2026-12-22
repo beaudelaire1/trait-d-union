@@ -11,5 +11,6 @@
 {% endif %}
 {% if quote_request.preferred_date %}<p>Date souhaitée&nbsp;: <strong>{{ quote_request.preferred_date|date:"d/m/Y" }}</strong></p>{% endif %}
 {% if cta_url %}{% include "emails/partials/button.html" with url=cta_url label="Découvrir nos services" only %}{% endif %}
+<p class="em-muted">Référence&nbsp;: REQ-{{ quote_request.pk|stringformat:"d" }}</p>
 <p class="em-muted">Un détail à ajouter&nbsp;? Répondez directement à cet email.</p>
 {% endblock %}

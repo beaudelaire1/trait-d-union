@@ -67,11 +67,14 @@ class EmailService:
                 'rows': [
                     {'label': 'Type de projet', 'value': lead.get_project_type_display()},
                     {'label': 'Budget estimé', 'value': lead.get_budget_display() or 'Non spécifié'},
+                    *([{'label': 'Téléphone', 'value': str(lead.phone)}] if lead.phone else []),
+                    *([{'label': 'Site existant', 'value': lead.existing_url}] if lead.existing_url else []),
                 ],
                 'quote_label': 'Votre message',
                 'quote': lead.message,
                 'action_url': site_base_url(),
                 'action_label': 'Visiter notre site',
+                'reference': f"LEAD-{lead.pk}",
             },
         )
         message = html_to_text(html_body)
@@ -92,9 +95,11 @@ class EmailService:
                 'rows': [
                     {'label': 'Nom', 'value': lead.name},
                     {'label': 'Email', 'value': lead.email},
+                    {'label': 'Téléphone', 'value': str(lead.phone) if lead.phone else '—'},
                     {'label': 'Type de projet', 'value': lead.get_project_type_display()},
                     {'label': 'Budget', 'value': lead.get_budget_display() or 'Non spécifié'},
                     {'label': 'Site existant', 'value': lead.existing_url or '—'},
+                    {'label': 'Pièce jointe', 'value': lead.attachment.name if lead.attachment else '—'},
                     {'label': 'IP', 'value': lead.ip_address or '—'},
                 ],
                 'quote_label': 'Message',
