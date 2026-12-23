@@ -2024,6 +2024,22 @@ main,
     }
 }
 
+/* L'animation ci-dessous pilote « transform » et efface donc les -translate-*
+   de Tailwind : un halo animé se centre avec la propriété « translate ». */
+.halo-centre-x { translate: -50% 0; }
+.halo-centre-y { translate: 0 -50%; }
+
+/* Dégradé éteint avant le bord du cercle, sinon son contour se voit. */
+.halo-radial {
+    background-image: radial-gradient(circle closest-side at center, var(--tw-gradient-stops));
+}
+
+/* Le halo s'efface avant la fin de la section au lieu d'y être coupé net. */
+.halo-fondu {
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+
 .parallax-slow {
     will-change: transform;
     animation: orbFloat 20s ease-in-out infinite;
