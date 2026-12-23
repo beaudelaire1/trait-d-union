@@ -19,6 +19,9 @@
     <meta name="theme-color" content="#07080A">
     <meta name="msapplication-TileColor" content="#07080A">
 
+    {# HTMX injecte sinon un <style> sans nonce, bloqué par la CSP. Le site n'utilise pas ses indicateurs. #}
+    <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+
     <!-- View Transitions API -->
     <meta name="view-transition" content="same-origin">
     <title>{% block title %}Trait d'Union Studio{% endblock %}</title>
