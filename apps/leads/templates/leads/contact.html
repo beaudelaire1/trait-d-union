@@ -2,7 +2,7 @@
 {% block title %}Contact – Trait d'Union Studio{% endblock %}
 {% block meta_description %}Contactez Trait d'Union Studio pour votre projet digital en Guyane, Martinique ou Guadeloupe. Devis gratuit, réponse sous 24h ouvrées.{% endblock %}
 {% block extra_head %}
-<style>
+<style nonce="{{ request.csp_nonce }}">
     /* Style natif des <option> dans le select indicatif pays */
     select[name="phone_0"] option {
         color: #111827;
