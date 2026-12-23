@@ -5,7 +5,7 @@
     <a id="filtre-tous" href="{% url 'portfolio:list' %}"
        hx-get="{% url 'portfolio:list' %}" hx-target="#project-list" hx-push-url="true"
        {% if not type_actif %}aria-current="true"{% endif %}
-       class="px-6 py-3 rounded-full backdrop-blur-sm border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if not type_actif %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 border-tus-white/10{% endif %}">
+       class="px-6 py-3 rounded-full border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if not type_actif %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 backdrop-blur-sm border-tus-white/10{% endif %}">
         <span class="flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
             Tous
@@ -15,7 +15,7 @@
     <a id="filtre-{{ filtre.type }}" href="{% url 'portfolio:list' %}?type={{ filtre.type }}"
        hx-get="{% url 'portfolio:list' %}?type={{ filtre.type }}" hx-target="#project-list" hx-push-url="true"
        {% if type_actif == filtre.type %}aria-current="true"{% endif %}
-       class="px-6 py-3 rounded-full backdrop-blur-sm border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if type_actif == filtre.type %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 border-tus-white/10{% endif %}">
+       class="px-6 py-3 rounded-full border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if type_actif == filtre.type %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 backdrop-blur-sm border-tus-white/10{% endif %}">
         <span class="flex items-center gap-2">
             {% if filtre.type == 'site' %}
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
