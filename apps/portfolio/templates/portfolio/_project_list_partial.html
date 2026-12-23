@@ -1,4 +1,44 @@
 {% load portfolio_tags %}
+{% if filtres %}
+<!-- Filtres : seules les catégories qui ont un projet publié -->
+<nav class="flex flex-wrap justify-center gap-3 mb-12" aria-label="Filtrer les projets">
+    <a id="filtre-tous" href="{% url 'portfolio:list' %}"
+       hx-get="{% url 'portfolio:list' %}" hx-target="#project-list" hx-push-url="true"
+       {% if not type_actif %}aria-current="true"{% endif %}
+       class="px-6 py-3 rounded-full border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if not type_actif %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 backdrop-blur-sm border-tus-white/10{% endif %}">
+        <span class="flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            Tous
+        </span>
+    </a>
+    {% for filtre in filtres %}
+    <a id="filtre-{{ filtre.type }}" href="{% url 'portfolio:list' %}?type={{ filtre.type }}"
+       hx-get="{% url 'portfolio:list' %}?type={{ filtre.type }}" hx-target="#project-list" hx-push-url="true"
+       {% if type_actif == filtre.type %}aria-current="true"{% endif %}
+       class="px-6 py-3 rounded-full border text-tus-white font-medium hover:bg-tus-blue hover:border-tus-blue hover:scale-105 active:scale-95 transition-all duration-300 {% if type_actif == filtre.type %}bg-tus-blue border-tus-blue{% else %}bg-tus-white/5 backdrop-blur-sm border-tus-white/10{% endif %}">
+        <span class="flex items-center gap-2">
+            {% if filtre.type == 'site' %}
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+            {% elif filtre.type == 'commerce' %}
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>
+            {% else %}
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 6a1 1 0 011-1h12a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6z" clip-rule="evenodd"/></svg>
+            {% endif %}
+            {{ filtre.libelle }}
+        </span>
+    </a>
+    {% endfor %}
+</nav>
+{% endif %}
+
+<!-- Compteur de projets -->
+<div class="text-center mb-8" role="status">
+    <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-tus-white/5 border border-tus-white/10 text-sm text-tus-white/60">
+        <span class="w-2 h-2 rounded-full bg-tus-green animate-pulse"></span>
+        {{ projects|length }} projet{{ projects|length|pluralize }} disponible{{ projects|length|pluralize }}
+    </span>
+</div>
+
 {% if projects %}
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 stagger-children">
     {% for project in projects %}
@@ -37,7 +77,7 @@
             
             <!-- Icône placeholder -->
             <div class="relative z-10 w-20 h-20 rounded-2xl bg-tus-white/5 border border-tus-white/10 flex items-center justify-center group-hover:scale-110 group-hover:border-tus-blue/30 transition-all duration-500">
-                {% if project.project_type == 'vitrine' %}
+                {% if project.project_type == 'site' %}
                 <svg class="w-10 h-10 text-tus-blue-a11y/50 group-hover:text-tus-blue-a11y/70 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                 </svg>
@@ -69,7 +109,7 @@
         <div class="p-6">
             <!-- Badge type -->
             <span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium text-tus-blue-a11y bg-tus-blue/10 rounded-full mb-3">
-                {% if project.project_type == 'vitrine' %}
+                {% if project.project_type == 'site' %}
                 <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
                 {% elif project.project_type == 'commerce' %}
                 <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/></svg>
