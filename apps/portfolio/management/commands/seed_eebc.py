@@ -107,20 +107,14 @@ class Command(BaseCommand):
             ))
             return
 
-        if options["si_absent"]:
-            existante = Project.objects.filter(slug=slug).first()
-            # Une fiche sans phase est le résidu d'un passage interrompu, pas
-            # une étude de cas : la sauter la figerait dans cet état.
-            if existante is not None and StrategyPhase.objects.filter(project=existante).exists():
-                self.stdout.write(
-                    f"[--] Fiche « {slug} » déjà présente : rien à faire (--si-absent)."
-                )
-                return
-            if existante is not None:
-                self.stdout.write(self.style.WARNING(
-                    f"[!!] Fiche « {slug} » présente mais sans phase — passage "
-                    "précédent interrompu. Réécriture."
-                ))
+        # Toute fiche existante est laissée telle quelle, même sans phase : c'est un
+        # état que l'admin autorise (une timeline par défaut s'affiche alors), et
+        # la transaction exclut les fiches à moitié créées.
+        if options["si_absent"] and Project.objects.filter(slug=slug).exists():
+            self.stdout.write(
+                f"[--] Fiche « {slug} » déjà présente : rien à faire (--si-absent)."
+            )
+            return
 
         defaults = dict(
             title="EEBC",

@@ -20,7 +20,7 @@ Seuls le texte, les technologies et les phases sont réécrits.
 .. warning::
 
    Le post-déploiement appelle ``--si-absent``, qui ne fait rien devant une
-   fiche déjà présente et pourvue de ses phases. La réécriture d'une fiche
+   fiche déjà présente. La réécriture d'une fiche
    existante est donc une opération **ponctuelle et volontaire** : lancer
    ``python manage.py seed_netexpress`` une fois sur l'environnement, sans
    l'option. Sans ce passage, la fiche en ligne reste celle d'avant.
@@ -71,18 +71,14 @@ class Command(BaseCommand):
             ))
             return
 
-        if options["si_absent"]:
-            existante = Project.objects.filter(slug=SLUG).first()
-            if existante is not None and StrategyPhase.objects.filter(project=existante).exists():
-                self.stdout.write(
-                    f"[--] Fiche « {SLUG} » déjà présente : rien à faire (--si-absent)."
-                )
-                return
-            if existante is not None:
-                self.stdout.write(self.style.WARNING(
-                    f"[!!] Fiche « {SLUG} » présente mais sans phase — passage "
-                    "précédent interrompu. Réécriture."
-                ))
+        # Toute fiche existante est laissée telle quelle, même sans phase : c'est un
+        # état que l'admin autorise (une timeline par défaut s'affiche alors), et
+        # la transaction exclut les fiches à moitié créées.
+        if options["si_absent"] and Project.objects.filter(slug=SLUG).exists():
+            self.stdout.write(
+                f"[--] Fiche « {SLUG} » déjà présente : rien à faire (--si-absent)."
+            )
+            return
 
         defaults = dict(
             title="NetExpress",
