@@ -37,10 +37,10 @@ from apps.einvoicing.codelists import (
 # Helpers
 # =========================
 
-def _num2words_fr(v: Decimal) -> str:
-    """Montant en toutes lettres (FR). Délègue à core.utils."""
-    from core.utils import num2words_fr
-    return num2words_fr(v)
+def _amount_to_words_fr(v: Decimal) -> str:
+    """Montant en euros et centimes, en toutes lettres. Délègue à core.utils."""
+    from core.utils import amount_to_words_fr
+    return amount_to_words_fr(v)
 
 
 # =========================
@@ -262,7 +262,7 @@ class Invoice(models.Model):
         return f"Facture {self.number or '—'}"
 
     def amount_letter(self):
-        return  f"{_num2words_fr(self.total_ttc).title()} euros"
+        return _amount_to_words_fr(self.total_ttc).title()
 
     @property
     def items(self) -> List["InvoiceItem"]:

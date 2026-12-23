@@ -189,6 +189,37 @@ document.addEventListener('DOMContentLoaded', function () {
         evt.detail.elt.style.pointerEvents = '';
     });
 
+    // HTMX 2 n'affiche pas les réponses 4xx : le visiteur ne voyait jamais
+    // « Email invalide » ou « Trop de tentatives ». Les éléments marqués
+    // data-swap-errors affichent le fragment d'erreur renvoyé par le serveur.
+    // beforeSwap est émis sur la cible (hors du formulaire) : on retrouve le
+    // formulaire émetteur via requestConfig.elt.
+    function swapErrorsForm(evt) {
+        const source = (evt.detail.requestConfig && evt.detail.requestConfig.elt) || evt.target;
+        return source && source.closest ? source.closest('[data-swap-errors]') : null;
+    }
+
+    document.body.addEventListener('htmx:beforeSwap', function (evt) {
+        const status = evt.detail.xhr.status;
+        if (status >= 400 && status < 500 && swapErrorsForm(evt)) {
+            evt.detail.shouldSwap = true;
+            evt.detail.isError = false;
+        }
+    });
+
+    // Erreur serveur (5xx) ou réseau : message explicite au lieu du silence.
+    ['htmx:responseError', 'htmx:sendError'].forEach(function (name) {
+        document.body.addEventListener(name, function (evt) {
+            const status = evt.detail.xhr ? evt.detail.xhr.status : 0;
+            if (status >= 400 && status < 500) return;  // déjà affiché via beforeSwap
+            const form = swapErrorsForm(evt);
+            const target = form && document.querySelector(form.getAttribute('hx-target'));
+            if (target) {
+                target.innerHTML = '<p class="text-red-400 text-sm">Le service est momentanément indisponible. Réessayez dans un instant.</p>';
+            }
+        });
+    });
+
     // ============================================
     // MICRO-INTERACTIONS
     // ============================================
@@ -210,13 +241,33 @@ document.addEventListener('DOMContentLoaded', function () {
     // Generic reveals (.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip)
     const revealElements = document.querySelectorAll('.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip');
 
+    // .reveal-clip starts at clip-path: inset(100% 0 0 0). Chromium applies an
+    // element's own clip-path when computing its intersection, so a fully
+    // clipped element never intersects and would stay invisible forever. Those
+    // elements are therefore watched through their parent, which is not clipped.
+    const clipRevealsByProxy = new Map();
+    const REVEAL_SELECTOR = '.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip';
+
+    const activateReveal = (el) => {
+        const delay = el.style.transitionDelay || el.style.animationDelay || '0s';
+        const ms = parseFloat(delay) * 1000;
+        setTimeout(() => el.classList.add('active'), ms);
+    };
+
     const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
-                const delay = entry.target.style.transitionDelay || entry.target.style.animationDelay || '0s';
-                const ms = parseFloat(delay) * 1000;
-                setTimeout(() => entry.target.classList.add('active'), ms);
-                revealObserver.unobserve(entry.target);
+                const target = entry.target;
+                const proxied = clipRevealsByProxy.get(target);
+                if (proxied) {
+                    proxied.forEach(activateReveal);
+                    clipRevealsByProxy.delete(target);
+                }
+                // The proxy may itself be a reveal element.
+                if (!proxied || target.matches(REVEAL_SELECTOR)) {
+                    activateReveal(target);
+                }
+                revealObserver.unobserve(target);
             }
         });
     }, {
@@ -224,7 +275,38 @@ document.addEventListener('DOMContentLoaded', function () {
         rootMargin: '0px 0px -60px 0px'
     });
 
-    revealElements.forEach(el => revealObserver.observe(el));
+    const observeReveal = (el) => {
+        const proxy = el.classList.contains('reveal-clip') ? el.parentElement : null;
+        if (!proxy) {
+            revealObserver.observe(el);
+            return;
+        }
+        if (!clipRevealsByProxy.has(proxy)) {
+            clipRevealsByProxy.set(proxy, new Set());
+        }
+        clipRevealsByProxy.get(proxy).add(el);
+        revealObserver.observe(proxy);
+    };
+
+    revealElements.forEach(observeReveal);
+
+    // The observer ignores the last 60px of the viewport (rootMargin). Content
+    // sitting in those last pixels of the page — the footer's copyright line —
+    // can never cross that line, so reveal whatever is on screen once the
+    // visitor has reached the end of the page (or if the page does not scroll).
+    const revealAtPageEnd = () => {
+        const doc = document.documentElement;
+        if (window.innerHeight + window.scrollY < doc.scrollHeight - 2) return;
+        document.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
+            if (el.classList.contains('active')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight && rect.bottom > 0) {
+                el.classList.add('active');
+            }
+        });
+    };
+    window.addEventListener('scroll', revealAtPageEnd, { passive: true });
+    window.addEventListener('load', revealAtPageEnd);
 
     // Suspense dividers — cinematic reveal with .active class
     const suspenseDividers = document.querySelectorAll('.suspense-divider');
@@ -413,9 +495,9 @@ document.addEventListener('DOMContentLoaded', function () {
     document.body.addEventListener('htmx:afterSettle', function (evt) {
         const target = evt.detail.target || document.body;
         // Re-observe reveal elements inside swapped content
-        target.querySelectorAll('.reveal, .reveal-scale, .reveal-left, .reveal-right, .reveal-rotate, .reveal-clip').forEach(el => {
+        target.querySelectorAll(REVEAL_SELECTOR).forEach(el => {
             if (!el.classList.contains('active')) {
-                revealObserver.observe(el);
+                observeReveal(el);
             }
         });
         // Re-observe stagger containers
@@ -552,27 +634,29 @@ document.addEventListener('DOMContentLoaded', function () {
         // Validation en temps réel pour les formulaires
         const forms = document.querySelectorAll('form:not(.no-validate)');
         forms.forEach(form => {
-            // État de chargement lors de la soumission
+            // État de chargement lors de la soumission — UNIQUEMENT pour les
+            // formulaires classiques qui rechargent la page. Les formulaires
+            // HTMX (newsletter) et Alpine/fetch (rapport simulateur) annulent
+            // l'envoi natif (preventDefault) et gèrent leur propre état : leur
+            // appliquer ce spinner le laissait tourner indéfiniment, puisque la
+            // page ne se recharge jamais. On décide après les autres écouteurs.
             form.addEventListener('submit', function (e) {
-                const submitBtn = form.querySelector('button[type="submit"]');
-                if (submitBtn && !submitBtn.hasAttribute('data-no-loading')) {
+                setTimeout(() => {
+                    if (e.defaultPrevented) return;
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (!submitBtn || submitBtn.hasAttribute('data-no-loading')) return;
                     submitBtn.setAttribute('disabled', 'true');
                     submitBtn.setAttribute('aria-busy', 'true');
-                    const originalText = submitBtn.textContent;
-                    submitBtn.dataset.originalText = originalText;
 
                     // Annonce pour lecteurs d'écran
                     window.announce('Envoi en cours, veuillez patienter', 'assertive');
 
                     // Restaurer après 30s maximum (sécurité)
                     setTimeout(() => {
-                        if (submitBtn.hasAttribute('disabled')) {
-                            submitBtn.removeAttribute('disabled');
-                            submitBtn.removeAttribute('aria-busy');
-                            submitBtn.textContent = submitBtn.dataset.originalText;
-                        }
+                        submitBtn.removeAttribute('disabled');
+                        submitBtn.removeAttribute('aria-busy');
                     }, 30000);
-                }
+                }, 0);
             });
 
             // Validation des inputs en temps réel

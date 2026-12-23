@@ -259,7 +259,8 @@ else:
 
 # Configuration expéditeur
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'contact@traitdunion.studio')
-DEFAULT_FROM_NAME = os.environ.get('DEFAULT_FROM_NAME', "Trait d'Union Studio")
+# Une valeur saisie « Trait d\'Union » chez l'hébergeur arriverait avec sa barre oblique
+DEFAULT_FROM_NAME = os.environ.get('DEFAULT_FROM_NAME', "Trait d'Union Studio").replace("\\'", "'")
 
 # Email admin pour les notifications internes
 ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'contact@traitdunion.studio')
@@ -517,6 +518,7 @@ JAZZMIN_SETTINGS = {
         "chroniques.Article": "fas fa-pen-nib",
         "chroniques.Category": "fas fa-tags",
         "pages.Page": "fas fa-pager",
+        "pages.TrustedLogo": "fas fa-award",
         "resources.Resource": "fas fa-cubes",
         "services.Service": "fas fa-concierge-bell",
     },
